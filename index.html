@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1c1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Crew Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Crew Clock. Layout and type follow the Figma "Crew Clock — App flow" frames (390 wide).
+   Every screen is a "team field" on top (team color, grain) and a dark scanline body below. */
+:root{
+  --bg:#1c1c1c; --line:#2e2e2e; --muted:#8f8f8f; --cell:#161616; --lime:#d5f8a0; --onlime:#1d2a0c;
+  --base:#2a2824; --light:#45413a; --t1:#d8d3c8; --t2:#a9a395; --dark:#3a3732; --acc:#d5f8a0;
+  --c2:#d5f8a0; --on2:#1d2a0c;
+  --f:"Fustat",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#111;color:#fff;font-family:var(--f);font-weight:500}
+body{min-height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;overflow-x:hidden}
+@media (min-width:600px){#app{box-shadow:0 0 0 1px #000,0 30px 80px rgba(0,0,0,.6)}}
+
+.scr{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+.field{position:relative;overflow:hidden;padding:calc(28px + var(--safe-t)) 24px 32px;display:flex;flex-direction:column;gap:12px;
+  background:linear-gradient(180deg,var(--base) 0%,var(--light) calc(100% + 900px))}
+.field.brand{--base:#2a2824;--light:#d5f8a0;background:linear-gradient(180deg,#2a2824 0%,#d5f8a0 calc(100% + 900px))}
+.field.full{background:linear-gradient(180deg,var(--base) 0%,var(--light) 100%)}
+.field.grow{flex:1}
+.field::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.field>*{position:relative}
+.body{flex:1;position:relative;display:flex;flex-direction:column;padding:28px 24px calc(34px + var(--safe-b));
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.02) 0 1px,transparent 1px 6px)}
+.spacer{flex:1;min-height:24px}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:19px}
+.back{font-weight:600;font-size:14px;color:var(--t1);white-space:pre}
+.step{font-weight:700;font-size:11px;letter-spacing:.88px;color:var(--t2);text-transform:uppercase}
+.h1{font-weight:800;font-size:32px;line-height:1.22;margin:0}
+.lede{font-weight:500;font-size:15px;line-height:1.35;color:var(--t1);margin:0}
+.progress{display:flex;gap:6px;padding-top:12px}
+.progress i{flex:1;height:4px;border-radius:2px;background:rgba(0,0,0,.25)}
+.progress i.on{background:var(--lime)}
+.brandmark{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;letter-spacing:1.96px}
+.brandmark i{width:10px;height:10px;border-radius:50%;background:var(--lime)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:28px;font-weight:700;font-size:16px;white-space:nowrap}
+.btn.lime{background:var(--lime);color:var(--onlime)}
+.btn.sec{background:var(--c2);color:var(--on2)}
+.btn.ghost{border:1.5px solid rgba(255,255,255,.35);color:#fff;padding:14.5px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btns{display:flex;flex-direction:column;gap:12px}
+.fine{font-size:12px;color:#555;text-align:center}
+.link{font-weight:600;font-size:14px;color:var(--muted);text-align:center}
+.link.acc{color:var(--lime);text-align:left}
+
+/* Option rows (coach / player) */
+.opt{display:flex;align-items:center;gap:16px;padding:20px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.opt .tx{flex:1;display:flex;flex-direction:column;gap:3px}
+.opt b{font-weight:700;font-size:20px}
+.opt small{font-size:14px;color:var(--muted)}
+.opt.on b{color:var(--lime)}
+.radio{width:24px;height:24px;border-radius:50%;border:2px solid #555;flex:none}
+.opt.on .radio{background:var(--lime);border-color:var(--lime)}
+
+/* Fields */
+.fld{display:flex;flex-direction:column;gap:8px}
+.lbl{font-weight:700;font-size:11px;letter-spacing:.88px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.big-in{border:0;border-bottom:1px solid var(--line);background:none;outline:none;padding:0 0 10px;font-weight:600;font-size:24px;width:100%;caret-color:var(--lime);border-radius:0}
+.big-in:focus{border-bottom:2px solid var(--lime);padding-bottom:9px}
+.big-in::placeholder{color:#444}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.row .val{font-weight:600;font-size:16px;color:#fff;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.row input{flex:1;min-width:0;border:0;background:none;outline:none;text-align:right;font-weight:600;font-size:16px;padding:0;caret-color:var(--c2)}
+.row input::placeholder{color:#555}
+.row.col{flex-direction:column;align-items:stretch;gap:14px;padding:14px 0 18px}
+.chev::after{content:"›";margin-left:6px}
+.err{color:#ff9b8f;font-size:14px;font-weight:600}
+
+/* Code cells */
+.cells{display:flex;gap:8px;position:relative}
+.cell{flex:1;height:64px;border-radius:10px;background:var(--cell);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px}
+.cell.cur{border:2px solid var(--lime)}
+.cell.cur:empty::after{content:"";width:2px;height:28px;background:var(--lime);animation:blink 1s steps(1) infinite}
+.cells.gold .cell{color:var(--c2)}
+@keyframes blink{50%{opacity:0}}
+.code-in{position:absolute;inset:0;opacity:0;font-size:16px;text-transform:uppercase;letter-spacing:40px;caret-color:transparent}
+
+/* Swatches + day chips */
+.swatches{display:flex;justify-content:space-between}
+.sw{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid transparent}
+.sw i{width:36px;height:36px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.sw.on{border-color:var(--lime)}
+.swatches.small .sw{width:40px;height:40px}.swatches.small .sw i{width:32px;height:32px}
+.days{display:flex;justify-content:space-between}
+.day{width:40px;height:40px;border-radius:20px;border:1.5px solid var(--line);color:var(--muted);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.day.on{background:var(--c2);border-color:var(--c2);color:var(--on2)}
+.tog{width:46px;height:26px;border-radius:13px;background:#333;position:relative;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.tog.on{background:var(--c2)}.tog.on::after{transform:translateX(20px);background:var(--on2)}
+
+/* LED digits: 5x7 bulbs, lit = white, unlit = 22% black (Figma component "LED digit") */
+.led{display:flex;align-items:flex-end;gap:12px;--b:12px;--g:3px}
+.led.sm{gap:7px;--b:6.6px;--g:1.65px}
+.led.lg{gap:14px;--b:13.8px;--g:3.45px}
+.led .dg{display:grid;grid-template-columns:repeat(5,var(--b));gap:var(--g)}
+.led .dg.cl{grid-template-columns:var(--b)}
+.led .dg i{width:var(--b);height:var(--b);border-radius:50%;background:rgba(0,0,0,.22)}
+.led .dg i.on{background:#fff}
+.led.dim .dg i.on{background:rgba(255,255,255,.35)}
+.led .grp{display:flex;gap:inherit;touch-action:none;cursor:ns-resize;border-radius:8px;outline:none}
+.led .grp:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+/* Time picker: the selected number lights up in the team's second color, with arrows above and below */
+.tcol{display:flex;flex-direction:column;align-items:center;gap:10px}
+.tarrow{width:44px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--c2);visibility:hidden}
+.tarrow .ico{width:24px;height:24px}
+.tarrow .ico.up{transform:rotate(180deg)}
+.tcol.sel .tarrow{visibility:visible}
+.tcol.sel .dg i.on{background:var(--c2)}
+
+/* Pills / chips */
+.ampm{display:flex;flex-direction:column;gap:6px}
+.ampm button{padding:6px 12px;border-radius:14px;font-weight:700;font-size:14px;border:1.5px solid rgba(255,255,255,.35)}
+.ampm button.on{background:#fff;color:var(--base);border-color:#fff}
+.av{width:26px;height:26px;border-radius:50%;border:2px solid var(--avb,var(--base));margin-left:-8px;flex:none}
+.av:first-child{margin-left:0}
+.avs{display:flex}
+.lights{display:flex;flex-wrap:wrap;gap:8px 6.35px}
+.lights i{width:13px;height:13px;border-radius:50%;background:rgba(0,0,0,.22)}
+.lights i.up{background:#fff}.lights i.snz{background:rgba(255,255,255,.4)}.lights i.me{background:var(--c2)}
+.whosup{display:flex;justify-content:space-between;font-weight:700}
+.whosup span:first-child{font-size:11px;letter-spacing:.88px;color:var(--t2)}
+.whosup span:last-child{font-size:13px}
+
+/* Home */
+.hdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:22px}
+.teambtn{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:var(--t1)}
+.logo{width:25px;height:25px;border-radius:6px;object-fit:contain;flex:none}
+.logo.txt{display:flex;align-items:center;justify-content:center;background:var(--c2);color:var(--on2);font-weight:800;font-size:14px}
+.me{width:32px;height:32px;border-radius:16px;background:var(--dark);color:var(--t1);font-size:13px;display:flex;align-items:center;justify-content:center}
+.ico{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:none}
+.i-chev{--m:url(assets/chevron-down.svg);width:12px;height:12px}
+.i-clock{--m:url(assets/clock.svg);width:14px;height:14px;color:var(--c2)}
+.kicker{font-weight:700;font-size:16px;letter-spacing:1.28px;color:#f7ecec;text-transform:uppercase}
+.when{font-weight:600;font-size:14px;color:var(--t1)}
+.joined{display:flex;align-items:center;gap:7px;min-height:50px}
+.joined .tx{display:flex;flex-direction:column;gap:1px;flex:1}
+.joined b{font-weight:700;font-size:14px}.joined small{font-weight:600;font-size:12px;color:var(--t1)}
+.remind{background:#fff;color:var(--base);font-weight:700;font-size:14px;padding:8px 16px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.remind[disabled]{opacity:.6}
+.seam{display:flex;justify-content:center;height:0;position:relative;z-index:2}
+.fab{display:flex;align-items:center;gap:8px;background:var(--c2);color:var(--on2);border:3px solid var(--bg);border-radius:28px;padding:14px 24px 14px 22px;font-weight:700;font-size:15px;box-shadow:0 6px 16px rgba(0,0,0,.35);transform:translateY(-36px);white-space:nowrap}
+.fab b{font-size:20px;font-weight:700;line-height:1}
+.home-body{padding-top:28px}
+.home-body.fabbed{padding-top:46px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sec b{font-weight:700;font-size:16px}.sec button,.sec span{font-weight:600;font-size:13px;color:var(--muted)}
+.tabs{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:28px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding-bottom:10px;border-bottom:3px solid transparent;margin-bottom:-1px;min-width:34px}
+.tab small{font-weight:700;font-size:11px;letter-spacing:.66px;color:var(--muted)}
+.tab b{font-weight:800;font-size:20px;color:#bbb}
+.tab .slot{height:14px;display:flex}
+.tab.on{border-color:var(--acc)}.tab.on small,.tab.on b{color:#fff}
+.tab.past b{color:#666}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:14px;background:var(--cell);border-radius:14px;padding:14px 16px;width:100%;text-align:left}
+.item .t{font-weight:800;font-size:28px;color:#ebebeb;min-width:66px}
+.item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item .tx b{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tx small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .n{font-weight:600;font-size:13px;color:#bbb}
+.item .ev{width:8px;height:8px;border-radius:50%;background:var(--c2);flex:none}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed #4a4a4a;border-radius:14px;padding:16px;color:#9a9a9a;font-weight:600;font-size:14px;width:100%}
+.add b{font-size:16px;font-weight:700}
+.empty{color:var(--muted);font-size:14px;padding:6px 0 4px}
+.lines .ln{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.lines .ln .t{font-weight:800;font-size:20px;width:54px;flex:none}
+.lines .ln .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lines .ln b{font-weight:700;font-size:15px}.lines .ln small{font-size:12px;color:var(--muted)}
+
+/* Swipe to wake */
+.swipe{position:relative;background:rgba(0,0,0,.28);border-radius:34px;height:68px;display:flex;align-items:center;padding:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.swipe .knob{width:56px;height:56px;border-radius:28px;background:var(--c2);color:var(--on2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;position:relative;z-index:1;flex:none;will-change:transform}
+.swipe .lab{position:absolute;left:76px;right:24px;font-weight:700;font-size:17px;pointer-events:none}
+.swipe .fill{position:absolute;left:6px;top:6px;bottom:6px;border-radius:28px;background:rgba(255,255,255,.08);width:56px}
+.note{font-weight:500;font-size:13px;color:var(--t2);text-align:center}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+
+/* Sheets + toast */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+.sheet{width:100%;max-width:430px;background:#232323;border-radius:22px 22px 0 0;padding:10px 24px calc(24px + var(--safe-b));max-height:86dvh;overflow:auto;animation:up .22s ease-out}
+.still .scrim,.still .sheet{animation:none}
+.grab{width:40px;height:4px;border-radius:2px;background:#444;margin:0 auto 16px}
+.sheet h3{margin:0 0 6px;font-weight:800;font-size:22px}
+.sheet .row{border-color:#333}
+.pick{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px 0;border-bottom:1px solid #333;font-weight:600;font-size:16px;text-align:left}
+.pick.on{color:var(--c2)}
+.pick .tick{width:10px;height:10px;border-radius:50%;background:var(--c2)}
+.tm{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid #333;text-align:left}
+.tm .tx{flex:1;display:flex;flex-direction:column;gap:2px}.tm b{font-weight:700;font-size:16px}.tm small{color:var(--muted);font-size:13px}
+.tm .logo{width:36px;height:36px;border-radius:9px}
+.tm .logo.txt{font-size:18px}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%);z-index:40;background:#f4f1ea;color:#1c1c1c;font-weight:700;font-size:14px;padding:12px 18px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:min(380px,calc(100% - 32px));text-align:center;animation:fade .2s}
+.member{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.member .dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#1c1c1c;flex:none}
+.member .tx{flex:1;display:flex;flex-direction:column;gap:2px}.member b{font-weight:700;font-size:15px}.member small{font-size:12px;color:var(--muted)}
+.member .st{font-weight:700;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.member .st.up{color:var(--c2)}
+.grouplbl{margin:22px 0 4px}
+.grouplbl:first-child{margin-top:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+(() => {
+/* ================= Constants ================= */
+const STORE = 'crew-clock-v1';
+const NS = 'crewclock-v1';
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const RING_WINDOW = 10 * 60e3, SNOOZE_MS = 5 * 60e3, MAX_SNOOZE = 2;
+const Q = new URLSearchParams(location.search);
+const JOIN = (Q.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+
+// Team color: [name, base (top of field), light (bottom of field)]. Tints are mixed from these.
+const PRIMARY = [['Red', '#7a2b2b', '#cb3f3f'], ['Blue', '#1f3a6e', '#3d6cc9'], ['Green', '#1e5a3c', '#2f9a62'],
+  ['Purple', '#54296e', '#8e4cbf'], ['Orange', '#8f4a12', '#d9822b'], ['Black', '#262626', '#4d4d4d']];
+// Second color: accents (buttons, picked days, team code, your light). All light, so dark text sits on them.
+const SECOND = [['Gold', '#e6d199'], ['White', '#f4f1ea'], ['Silver', '#c9ced6'], ['Lime', '#d5f8a0'], ['Sky', '#a9d4ff'], ['Pink', '#f7b9cc'], ['Peach', '#f6be86']];
+const SPORTS = ['Baseball', 'Basketball', 'Crew', 'Football', 'Hockey', 'Lacrosse', 'Soccer', 'Softball', 'Swim & dive', 'Tennis', 'Track & field', 'Volleyball', 'Wrestling', 'Other'];
+const LEVELS = ['Varsity', 'JV', 'Freshman', 'Middle school', 'Club', 'College', 'Youth', 'Adult rec'];
+const SOUNDS = ['Stadium horn', 'Whistle', 'Buzzer', 'Chime'];
+const AVC = ['#9fc3ff', '#e8a07a', '#e8d39a', '#c9a6e8', '#a6dcae', '#f2a7b8', '#8fd3d1', '#f5c38b'];
+const D1 = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], D3 = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DSHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* ================= Helpers ================= */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clean = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+const num = x => (typeof x === 'number' && isFinite(x) ? x : 0);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const hm = (hh, mm) => (hh % 12 || 12) + ':' + String(mm).padStart(2, '0');
+const ap = hh => (hh >= 12 ? 'PM' : 'AM');
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const dateLabel = d => { const t = dayStart(new Date()), x = dayStart(d), diff = Math.round((x - t) / 864e5);
+  return diff === 0 ? 'Today, ' + MON[d.getMonth()] + ' ' + d.getDate() : diff === 1 ? 'Tomorrow, ' + MON[d.getMonth()] + ' ' + d.getDate() : DAYN[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate(); };
+const longDate = d => DAYN[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate();
+const countdown = ms => { if (ms <= 0) return 'now'; const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  if (h >= 48) return 'in ' + Math.floor(h / 24) + ' days'; return 'in ' + h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
+const short = (f, l) => clean(f, 20) + (l ? ' ' + clean(l, 20)[0] + '.' : '');
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+
+function themeVars(team) {
+  if (!team) return '';
+  const p = PRIMARY[team.c1] || PRIMARY[0], s = (SECOND[team.c2] || SECOND[0])[1];
+  const base = p[1], light = p[2];
+  return `--base:${base};--light:${light};--t1:${mix(light, '#ffffff', .78)};--t2:${mix(light, '#ffffff', .65)};--dark:${mix(base, '#000000', .23)};--acc:${mix(light, '#ffffff', .22)};--c2:${s};--on2:${mix(s, '#000000', .85)};--avb:${base}`;
+}
+const neutral = '--base:#2a2824;--light:#45413a;--t1:#d8d3c8;--t2:#a9a395';
+
+/* ================= LED digits (5x7) ================= */
+const FONT = {
+  0: ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'], 1: ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  2: ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'], 3: ['#####', '...#.', '..#..', '...#.', '....#', '#...#', '.###.'],
+  4: ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'], 5: ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  6: ['..##.', '.#...', '#....', '####.', '#...#', '#...#', '.###.'], 7: ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
+  8: ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'], 9: ['.###.', '#...#', '#...#', '.####', '....#', '...#.', '.##..'],
+  '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....']
+};
+const digit = ch => ch === ':' ? '<div class="dg cl">' + [0, 0, 1, 0, 1, 0, 0].map(v => `<i${v ? ' class="on"' : ''}></i>`).join('') + '</div>'
+  : '<div class="dg">' + FONT[ch].join('').split('').map(c => `<i${c === '#' ? ' class="on"' : ''}></i>`).join('') + '</div>';
+const led = (text, cls = '') => `<div class="led ${cls}" aria-label="${esc(text)}">${String(text).split('').map(digit).join('')}</div>`;
+
+/* ================= State ================= */
+let saved = {};
+try { saved = JSON.parse(ls.get(STORE)) || {}; } catch (e) {}
+const S = Object.assign({
+  key: 'u' + uid() + uid(), first: '', last: '', role: null, onboarded: false,
+  teams: [],            // [{ code, role: 'coach' | 'player' | 'parent', at }]
+  active: null,         // team code shown on home
+  own: {},              // coach: code -> team (source of truth, published retained)
+  cache: {},            // last copy of teams I'm on, so they still show offline
+  ring: {},             // occ -> { st: 'up' | 'snz', at, until, n }
+  seen: {},             // item id -> when I first saw it (counts as "joined")
+  heard: {}             // code -> last remind/nudge time I handled
+}, saved);
+function save() { ls.set(STORE, JSON.stringify(S)); }
+const ui = { screen: S.onboarded ? 'home' : 'welcome', hist: [], sheet: null, shownSheet: null, toast: '', toastT: 0, lastHtml: '',
+  draft: null, form: {}, code: JOIN, codeErr: '', found: null, looking: false, day: null, upOcc: null, liveOcc: null, liveSeen: new Set(), adding: false };
+if (JOIN && S.onboarded) { ui.screen = 'code'; ui.adding = true; }
+
+/* ================= Sync (two brokers at once; retained messages) ================= */
+const R = { teams: {}, members: {} };   // code -> team, code -> { key -> member }
+const clients = [];
+const subs = new Set();
+function connect() {
+  if (!window.mqtt) return;
+  BROKERS.forEach((url, i) => {
+    const c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 3000, clean: true, clientId: 'cc-' + uid() });
+    c.ok = false; clients[i] = c;
+    c.on('connect', () => { c.ok = true; subs.forEach(t => c.subscribe(t, { qos: 1 })); publishAll(); });
+    c.on('close', () => { c.ok = false; });
+    c.on('message', onMessage);
+  });
+}
+function onMessage(topic, buf) {
+  const parts = topic.split('/');
+  if (parts[1] === 't') {
+    const code = parts[2];
+    if (!buf || !buf.length) return;
+    try { const t = JSON.parse(buf.toString()); if (t && t.code === code && (!R.teams[code] || num(t.ts) >= num(R.teams[code].ts))) { R.teams[code] = t; if (myRole(code) && myRole(code) !== 'coach') { S.cache[code] = t; save(); } } } catch (e) {}
+  } else if (parts[1] === 'm') {
+    const code = parts[2], key = parts[3];
+    const m = R.members[code] || (R.members[code] = {});
+    if (!buf || !buf.length) { delete m[key]; return; }
+    try { const p = JSON.parse(buf.toString()); if (p && (!m[key] || num(p.ts) >= num(m[key].ts))) { p.key = key; m[key] = p; } } catch (e) {}
+  }
+  dirty = true;
+}
+function sub(topic) { if (subs.has(topic)) return; subs.add(topic); clients.forEach(c => c && c.ok && c.subscribe(topic, { qos: 1 })); }
+function pub(topic, obj) { const body = obj == null ? '' : JSON.stringify(obj); clients.forEach(c => { if (c && c.ok) try { c.publish(topic, body, { retain: true, qos: 1 }); } catch (e) {} }); }
+function watch(code) { sub(`${NS}/t/${code}`); sub(`${NS}/m/${code}/+`); }
+function publishTeam(code) { const t = S.own[code]; if (!t) return; t.ts = Date.now(); save(); pub(`${NS}/t/${code}`, t); dirty = true; }
+function myPayload(code) {
+  const t = teamOf(code), ids = new Set((t && t.items || []).map(i => i.id)), ring = {}, seen = {};
+  for (const [occ, v] of Object.entries(S.ring)) if (ids.has(occ.split('@')[0])) ring[occ] = v;
+  for (const [id, at] of Object.entries(S.seen)) if (ids.has(id)) seen[id] = at;
+  const m = S.teams.find(x => x.code === code);
+  return { key: S.key, first: S.first, last: S.last, role: m ? m.role : 'player', at: m ? m.at : Date.now(), ring, seen, ts: Date.now() };
+}
+function publishMe() { save(); for (const m of S.teams) if (m.role !== 'coach') pub(`${NS}/m/${m.code}/${S.key}`, myPayload(m.code)); }
+function publishAll() { for (const code of Object.keys(S.own)) if (myRole(code) === 'coach') pub(`${NS}/t/${code}`, S.own[code]); publishMe(); }
+S.teams.forEach(m => watch(m.code));
+connect();
+setInterval(publishMe, 60e3);
+
+// Look up a team by code: wait for its retained message (4s).
+function lookup(code) {
+  return new Promise(res => {
+    if (S.own[code]) return res(S.own[code]);
+    if (R.teams[code]) return res(R.teams[code]);
+    watch(code);
+    const t0 = Date.now();
+    const iv = setInterval(() => { if (R.teams[code] || Date.now() - t0 > 4000) { clearInterval(iv); res(R.teams[code] || null); } }, 150);
+  });
+}
+
+/* ================= Teams, members, alarms ================= */
+const myRole = code => { const m = S.teams.find(x => x.code === code); return m ? m.role : null; };
+const teamOf = code => code ? (S.own[code] || R.teams[code] || S.cache[code] || null) : null;
+const activeTeam = () => { if (!S.teams.find(m => m.code === S.active)) S.active = S.teams[0] ? S.teams[0].code : null; return teamOf(S.active); };
+const coachName = t => 'Coach ' + (clean(t.coachLast, 20) || clean(t.coachFirst, 20) || '');
+function membersOf(code) {
+  const out = Object.values(R.members[code] || {}).filter(m => m.key !== S.key && clean(m.first, 20));
+  const r = myRole(code); if (r && r !== 'coach') out.push(myPayload(code));
+  return out.sort((a, b) => num(a.at) - num(b.at));
+}
+const playersOf = code => membersOf(code).filter(m => m.role === 'player');
+const occursOn = (it, d) => Array.isArray(it.days) && it.days.some(Boolean) ? !!it.days[d.getDay()] : it.date === dkey(d);
+const atOn = (it, d) => { const x = new Date(d); x.setHours(it.hh, it.mm, 0, 0); return x; };
+const occKey = (it, d) => it.id + '@' + dkey(d);
+function itemsOn(team, d, kind) { return (team && team.items || []).filter(it => (!kind || it.kind === kind) && occursOn(it, d)).sort((a, b) => a.hh * 60 + a.mm - (b.hh * 60 + b.mm)); }
+// Next alarm still to ring (or ringing now) for a team.
+function nextAlarm(team) {
+  if (!team) return null;
+  const now = Date.now(), today = dayStart(new Date());
+  for (let i = -1; i < 9; i++) {
+    const d = addDays(today, i);
+    for (const it of itemsOn(team, d, 'alarm')) { const t = atOn(it, d).getTime(); if (t + RING_WINDOW > now && t >= num(it.created) - 60e3) return { it, d, t, occ: occKey(it, d) }; }
+  }
+  return null;
+}
+const statusOf = (m, occ) => { const r = m.ring && m.ring[occ]; return r ? r.st : null; };
+const seenCount = (code, id) => playersOf(code).filter(m => m.seen && m.seen[id]).length;
+
+// Is my phone ringing right now? (players only; parents and coaches never ring)
+function ringingNow() {
+  const now = Date.now(), today = dayStart(new Date());
+  for (const m of S.teams) {
+    if (m.role !== 'player') continue;
+    const team = teamOf(m.code); if (!team) continue;
+    for (const d of [addDays(today, -1), today]) for (const it of itemsOn(team, d, 'alarm')) {
+      const t = atOn(it, d).getTime(), occ = occKey(it, d), r = S.ring[occ];
+      if (t < num(it.created) - 60e3 || t < num(m.at) - 60e3) continue;
+      if (r && r.st === 'up') continue;
+      if (r && r.st === 'snz') { if (now >= r.until && now < r.until + RING_WINDOW) return { team, code: m.code, it, d, t, occ }; continue; }
+      if (now >= t && now < t + RING_WINDOW) return { team, code: m.code, it, d, t, occ };
+    }
+  }
+  return null;
+}
+// Coach / parent: an alarm of theirs ringing for the team right now.
+function liveNow() {
+  const now = Date.now(), today = dayStart(new Date());
+  for (const m of S.teams) {
+    if (m.role === 'player') continue;
+    const team = teamOf(m.code); if (!team) continue;
+    for (const it of itemsOn(team, today, 'alarm')) { const t = atOn(it, today).getTime(); if (now >= t && now < t + RING_WINDOW + SNOOZE_MS * MAX_SNOOZE && t >= num(it.created) - 60e3) return { team, code: m.code, it, d: today, t, occ: occKey(it, today) }; }
+  }
+  return null;
+}
+function makeCode(name) {
+  const words = clean(name, 40).toUpperCase().replace(/[^A-Z ]/g, '').split(' ').filter(Boolean);
+  let letters = words.map(w => w[0]).join('').slice(0, 3);
+  const flat = words.join('');
+  for (let i = 1; letters.length < 3 && i < flat.length; i++) letters += flat[i];
+  while (letters.length < 3) letters += 'CCK'[letters.length];
+  return letters + String(100 + Math.floor(Math.random() * 900));
+}
+
+/* ================= Sound ================= */
+let audio = null, wakeLock = null;
+function unlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (audio && audio.state === 'suspended') audio.resume();
+  if (!wakeLock && navigator.wakeLock && S.onboarded) navigator.wakeLock.request('screen').then(l => { wakeLock = l; l.addEventListener('release', () => { wakeLock = null; }); }).catch(() => {});
+}
+document.addEventListener('pointerdown', unlock, { capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) unlock(); });
+function note(type, f, start, len, vol, f2) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + start;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.linearRampToValueAtTime(f2, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + len - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len + 0.02);
+}
+function play(name) {
+  if (!audio || audio.state !== 'running') return;
+  if (name === 'Whistle') { for (let i = 0; i < 6; i++) note('sine', 2600, i * 0.09, 0.08, 0.14, 2900); note('sine', 2700, 0.6, 0.5, 0.14); }
+  else if (name === 'Buzzer') { note('square', 140, 0, 0.9, 0.12); note('sawtooth', 143, 0, 0.9, 0.06); }
+  else if (name === 'Chime') { [1047, 1319, 1568, 2093].forEach((f, i) => note('sine', f, i * 0.16, 0.5, 0.14)); }
+  else { [220, 277, 330].forEach(f => note('sawtooth', f, 0, 1.1, 0.07)); }
+}
+const buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+function notify(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+  try { new Notification(title, { body, tag: 'crew-clock', renotify: true }); } catch (e) {}
+}
+function askNotify() { if ('Notification' in window && Notification.permission === 'default') try { Notification.requestPermission(); } catch (e) {} }
+
+/* ================= Navigation ================= */
+function go(screen, opts = {}) { if (!opts.replace && ui.screen !== screen) ui.hist.push(ui.screen); ui.screen = screen; ui.sheet = null; window.scrollTo(0, 0); render(true); }
+function back() { ui.screen = ui.hist.pop() || (S.onboarded ? 'home' : 'welcome'); ui.sheet = null; ui.codeErr = ''; window.scrollTo(0, 0); render(true); }
+function toast(t) { ui.toast = t; ui.toastT = Date.now(); render(true); }
+function finishOnboarding(code) {
+  S.onboarded = true; if (code) S.active = code; ui.hist = []; save(); publishMe();
+}
+
+/* ================= Screens: onboarding ================= */
+const topbar = (step, left = '‹  Back', act = 'back') => `<div class="top"><button class="back" data-act="${act}">${esc(left)}</button><span class="step">${esc(step)}</span></div>`;
+const progress = n => `<div class="progress">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const gap = h => `<div style="height:${h}px;flex:none"></div>`;
+
+function vWelcome() {
+  return `<div class="scr"><div class="field brand grow" style="gap:14px;padding-bottom:32px">
+    <div class="brandmark"><i></i>CREW CLOCK</div>
+    <div class="spacer"></div>
+    ${led('6:00')}
+    ${gap(10)}
+    <h1 class="h1" style="font-size:40px">Wake up together.</h1>
+    <p class="lede" style="font-size:16px">Your coach sets one alarm. The whole team gets up to it.</p>
+  </div>
+  <div class="body" style="padding-top:24px;flex:none;gap:12px">
+    <button class="btn lime" data-act="create">Create account</button>
+    <button class="btn ghost" data-act="login">Log in</button>
+    <p class="fine">By continuing you agree to the Terms and Privacy Policy.</p>
+  </div></div>`;
+}
+function vRole() {
+  const r = ui.form.role || S.role;
+  const opt = (v, t, s) => `<button class="opt ${r === v ? 'on' : ''}" data-act="role" data-v="${v}" role="radio" aria-checked="${r === v}"><span class="tx"><b>${t}</b><small>${s}</small></span><span class="radio"></span></button>`;
+  return `<div class="scr" style="${neutral}"><div class="field">
+    ${topbar('STEP 1 OF 3')}${gap(28)}
+    <h1 class="h1">Are you a coach or a player?</h1>${progress(1)}
+  </div><div class="body">
+    ${opt('coach', 'Coach', 'Set alarms and see who’s up')}
+    ${opt('player', 'Player', 'Join your team’s alarms')}
+    ${opt('parent', 'Parent or staff', 'Follow along with a team')}
+    <div class="spacer"></div>
+    <button class="btn lime" data-act="roleNext" ${r ? '' : 'disabled'}>Continue</button>
+  </div></div>`;
+}
+function vName() {
+  const f = ui.form;
+  return `<div class="scr" style="${neutral}"><div class="field">
+    ${topbar('STEP 2 OF 3')}${gap(28)}
+    <h1 class="h1">What should your team call you?</h1>
+    <p class="lede">This is how you show up on the roster.</p>${progress(2)}
+  </div><form class="body" style="gap:26px" data-submit="nameNext">
+    <label class="fld"><span class="lbl">FIRST NAME</span><input class="big-in" data-in="first" value="${esc(f.first ?? S.first)}" autocomplete="given-name" maxlength="20" autocapitalize="words" enterkeyhint="next"></label>
+    <label class="fld"><span class="lbl">LAST NAME</span><input class="big-in" data-in="last" value="${esc(f.last ?? S.last)}" autocomplete="family-name" maxlength="20" autocapitalize="words" enterkeyhint="done"></label>
+    <div class="spacer"></div>
+    <button class="btn lime" type="submit" ${clean(f.first ?? S.first, 20) ? '' : 'disabled'} data-need="first">Continue</button>
+  </form></div>`;
+}
+function codeCells(cls = '') {
+  const c = ui.code;
+  return `<div class="cells ${cls}">${[0, 1, 2, 3, 4, 5].map(i => `<div class="cell ${i === Math.min(c.length, 5) && document.activeElement && document.activeElement.id === 'codeIn' ? 'cur' : ''}">${esc(c[i] || '')}</div>`).join('')}
+    <input id="codeIn" class="code-in" data-in="code" value="${esc(c)}" maxlength="6" autocapitalize="characters" autocomplete="one-time-code" inputmode="text" spellcheck="false" aria-label="Team code" enterkeyhint="go"></div>`;
+}
+function vCode() {
+  const adding = ui.adding;
+  return `<div class="scr" style="${neutral}"><div class="field">
+    ${topbar(adding ? 'JOIN A TEAM' : 'STEP 3 OF 3')}${gap(28)}
+    <h1 class="h1">Enter your team code</h1>
+    <p class="lede">Your coach can share it from their Crew Clock.</p>${adding ? '' : progress(3)}
+  </div><form class="body" style="gap:18px" data-submit="findTeam">
+    ${codeCells()}
+    ${ui.codeErr ? `<p class="err" style="margin:0">${esc(ui.codeErr)}</p>` : `<button type="button" class="link acc" data-act="paste">Paste from clipboard</button>`}
+    <div class="spacer"></div>
+    <button class="btn lime" type="submit" ${ui.code.length === 6 && !ui.looking ? '' : 'disabled'}>${ui.looking ? 'Looking for your team…' : 'Find my team'}</button>
+    ${adding ? '' : `<button type="button" class="link" data-act="skip">No code yet? Skip for now</button>`}
+  </form></div>`;
+}
+function logoTag(t, cls = '') {
+  return t && t.logo && /^data:image\/(png|jpeg|webp);base64,/.test(t.logo) ? `<img class="logo ${cls}" src="${t.logo}" alt="">` : `<span class="logo txt ${cls}">${esc((clean(t && t.name, 30) || 'T')[0].toUpperCase())}</span>`;
+}
+function avatars(list, n) { return `<div class="avs">${list.slice(0, n).map(m => `<span class="av" style="background:${AVC[hash(m.key) % AVC.length]}"></span>`).join('')}</div>`; }
+function vConfirm() {
+  const t = ui.found; if (!t) return vCode();
+  const role = ui.adding ? (ui.form.role || S.role) : (ui.form.role || S.role);
+  const ps = playersOf(t.code), parent = role === 'parent';
+  return `<div class="scr" style="${themeVars(t)}"><div class="field" style="align-items:center;gap:10px;padding-bottom:40px">
+    <div class="top" style="width:100%"><button class="back" data-act="notMine">‹  Back</button><span class="step">${ui.adding ? 'JOIN A TEAM' : 'STEP 3 OF 3'}</span></div>
+    ${gap(36)}
+    ${t.logo ? `<img src="${t.logo}" alt="" style="width:96px;height:96px;object-fit:contain">` : `<span class="logo txt" style="width:96px;height:96px;border-radius:24px;font-size:48px">${esc((t.name || 'T')[0].toUpperCase())}</span>`}
+    ${gap(6)}
+    <h1 class="h1" style="text-align:center">${esc(t.name)}</h1>
+    <p class="lede" style="font-weight:600">${esc([t.level, coachName(t)].filter(Boolean).join(' · '))}</p>
+    <div style="display:flex;align-items:center;gap:10px;padding-top:10px">${ps.length ? avatars(ps, 5) : ''}<span style="font-weight:600;font-size:14px">${ps.length} ${ps.length === 1 ? 'player' : 'players'} joined</span></div>
+  </div><div class="body" style="align-items:center;gap:16px;padding-top:24px">
+    <h2 class="h1" style="font-size:26px">Is this your team?</h2>
+    <p class="lede" style="color:var(--muted);text-align:center;max-width:300px">${parent ? `You’ll see every alarm ${esc(coachName(t))} sets and who’s up. Your phone won’t ring.` : `You’ll get every alarm ${esc(coachName(t))} sets for this team.`}</p>
+    <div class="spacer"></div>
+    <div class="btns" style="width:100%">
+      <button class="btn lime" data-act="joinYes" style="${ui.adding ? 'background:var(--c2);color:var(--on2)' : 'color:#2a1f0a'}">${parent ? 'Yes, follow team' : 'Yes, join team'}</button>
+      <button class="btn ghost" data-act="notMine">Not my team</button>
+    </div>
+  </div></div>`;
+}
+function vSetup() {
+  const f = ui.form; if (f.c1 == null) Object.assign(f, { c1: 0, c2: 0, sport: 'Baseball', level: 'Varsity', tname: '' });
+  const ready = clean(f.tname, 30);
+  return `<div class="scr" style="${neutral}"><div class="field">
+    ${topbar(ui.adding ? 'NEW TEAM' : 'STEP 3 OF 3')}${gap(28)}
+    <h1 class="h1">Set up your team</h1>
+    <p class="lede">Your colors show up on every screen your players see.</p>${ui.adding ? '' : progress(3)}
+  </div><form class="body" style="padding-top:8px" data-submit="createTeam">
+    <label class="row"><span class="lbl">TEAM NAME</span><input data-in="tname" value="${esc(f.tname)}" placeholder="Westside Baseball" maxlength="30" autocapitalize="words" enterkeyhint="done"></label>
+    <button type="button" class="row" data-act="sheet" data-v="sport"><span class="lbl">SPORT</span><span class="val chev">${esc(f.sport)}</span></button>
+    <button type="button" class="row" data-act="sheet" data-v="level"><span class="lbl">LEVEL</span><span class="val chev">${esc(f.level)}</span></button>
+    <div class="row col"><span class="lbl">TEAM COLOR</span><div class="swatches" role="radiogroup">${PRIMARY.map((p, i) => `<button type="button" class="sw ${f.c1 === i ? 'on' : ''}" data-act="c1" data-v="${i}" aria-label="${p[0]}" role="radio" aria-checked="${f.c1 === i}"><i style="background:${mix(p[1], p[2], .2)}${i === 5 ? ';box-shadow:inset 0 0 0 1px #444' : ''}"></i></button>`).join('')}</div></div>
+    <div class="row col"><span class="lbl">SECOND COLOR</span><div class="swatches small" role="radiogroup">${SECOND.map((s, i) => `<button type="button" class="sw ${f.c2 === i ? 'on' : ''}" data-act="c2" data-v="${i}" aria-label="${s[0]}" role="radio" aria-checked="${f.c2 === i}"><i style="background:${s[1]}"></i></button>`).join('')}</div></div>
+    <label class="row" style="cursor:pointer"><span class="lbl">LOGO</span><span class="val">${f.logo ? `<img src="${f.logo}" alt="" style="width:28px;height:28px;object-fit:contain">` : ''}<span class="chev">${f.logo ? 'Change' : 'Upload'}</span></span><input type="file" accept="image/*" data-file="logo" class="sr"></label>
+    <div style="display:flex;align-items:center;gap:12px;padding:18px 0 0">
+      <span class="logo txt" style="${themeVars({ c1: f.c1, c2: f.c2 })};width:40px;height:40px;border-radius:10px;font-size:20px;background:linear-gradient(180deg,var(--base),var(--light));color:#fff">${f.logo ? `<img src="${f.logo}" alt="" style="width:30px;height:30px;object-fit:contain">` : esc((clean(f.tname, 30) || 'T')[0].toUpperCase())}</span>
+      <span style="${themeVars({ c1: f.c1, c2: f.c2 })};display:inline-block;padding:7px 14px;border-radius:16px;background:var(--c2);color:var(--on2);font-weight:700;font-size:13px">Preview</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn lime" type="submit" ${ready ? '' : 'disabled'} data-need="tname">Create team</button>
+  </form></div>`;
+}
+function vLogin() {
+  const f = ui.form;
+  return `<div class="scr" style="${neutral}"><div class="field">
+    ${topbar('LOG IN')}${gap(28)}
+    <h1 class="h1">Welcome back</h1>
+    <p class="lede">Enter your name and your team code to pick up where you left off.</p>
+  </div><form class="body" style="gap:26px" data-submit="doLogin">
+    <label class="fld"><span class="lbl">FIRST NAME</span><input class="big-in" data-in="first" value="${esc(f.first || '')}" autocomplete="given-name" maxlength="20" autocapitalize="words"></label>
+    <label class="fld"><span class="lbl">LAST NAME</span><input class="big-in" data-in="last" value="${esc(f.last || '')}" autocomplete="family-name" maxlength="20" autocapitalize="words"></label>
+    <div class="fld"><span class="lbl">TEAM CODE</span>${codeCells()}</div>
+    ${ui.codeErr ? `<p class="err" style="margin:0">${esc(ui.codeErr)}</p>` : ''}
+    <div class="spacer"></div>
+    <button class="btn lime" type="submit" ${clean(f.first, 20) && ui.code.length === 6 && !ui.looking ? '' : 'disabled'} data-need="first">${ui.looking ? 'Finding your team…' : 'Log in'}</button>
+  </form></div>`;
+}
+
+/* ================= Screens: alarms + events (coach) ================= */
+function newDraft(kind, day) {
+  const d = day ? new Date(day) : new Date();
+  return { kind, id: null, hh: kind === 'alarm' ? 5 : 15, mm: 30, title: '', where: '', days: [0, 0, 0, 0, 0, 0, 0], date: dkey(d), sound: 'Stadium horn', snooze: false };
+}
+function timeGroups(dr) {
+  const h = String(dr.hh % 12 || 12), m = String(dr.mm).padStart(2, '0'), sel = dr.sel || 'h';
+  const col = (which, label, val) => `<div class="tcol ${sel === which ? 'sel' : ''}" data-col="${which}">
+    <button type="button" class="tarrow" data-act="tstep" data-v="${which}:1" aria-label="${label} up" tabindex="-1"><i class="ico i-chev up"></i></button>
+    <div class="grp" data-drag="${which}" tabindex="0" role="spinbutton" aria-label="${label}" aria-valuenow="${val}">${val.split('').map(digit).join('')}</div>
+    <button type="button" class="tarrow" data-act="tstep" data-v="${which}:-1" aria-label="${label} down" tabindex="-1"><i class="ico i-chev"></i></button></div>`;
+  return `<div class="led" style="gap:12px;align-items:center">
+    ${col('h', 'Hour', h)}${digit(':')}${col('m10', 'Tens of minutes', m[0])}${col('m1', 'Minutes', m[1])}
+  </div>`;
+}
+function vAlarm() {
+  const t = activeTeam(), dr = ui.draft; if (!t || !dr) return vHome();
+  const isAlarm = dr.kind === 'alarm', editing = !!dr.id, repeat = dr.days.some(Boolean);
+  const d = new Date(dr.date + 'T12:00');
+  return `<div class="scr" style="${themeVars(t)}"><div class="field">
+    ${topbar(editing ? (isAlarm ? 'EDIT ALARM' : 'EDIT EVENT') : (isAlarm ? 'NEW TEAM ALARM' : 'NEW EVENT'), 'Cancel', 'cancelDraft')}
+    ${gap(14)}
+    <div style="display:flex;align-items:center;gap:14px">
+      ${timeGroups(dr)}
+      <div class="ampm"><button data-act="ap" data-v="AM" class="${dr.hh < 12 ? 'on' : ''}">AM</button><button data-act="ap" data-v="PM" class="${dr.hh >= 12 ? 'on' : ''}">PM</button></div>
+    </div>
+    <p class="lede" style="font-size:13px;color:var(--t2)">Drag a number up or down to change it</p>
+  </div><form class="body" style="padding-top:10px" data-submit="saveDraft">
+    <label class="row"><span class="lbl">TITLE</span><input data-in="title" value="${esc(dr.title)}" placeholder="${isAlarm ? 'Morning lift' : 'Practice'}" maxlength="28" autocapitalize="sentences"></label>
+    <div class="row col"><span class="lbl">REPEAT</span><div class="days">${D1.map((x, i) => `<button type="button" class="day ${dr.days[i] ? 'on' : ''}" data-act="dayTog" data-v="${i}" aria-pressed="${!!dr.days[i]}" aria-label="${DAYN[i]}">${x}</button>`).join('')}</div></div>
+    ${repeat ? '' : `<label class="row"><span class="lbl">DATE</span><span class="val"><input type="date" data-in="date" value="${esc(dr.date)}" min="${dkey(new Date())}" style="color-scheme:dark;text-align:right;max-width:170px"></span></label>`}
+    <label class="row"><span class="lbl">${isAlarm ? 'WHERE' : 'NOTE'}</span><input data-in="where" value="${esc(dr.where)}" placeholder="${isAlarm ? 'Weight room' : 'Bus leaves 3:15'}" maxlength="32"></label>
+    ${isAlarm ? `<button type="button" class="row" data-act="sheet" data-v="sound"><span class="lbl">SOUND</span><span class="val chev">${esc(dr.sound)}</span></button>
+    <button type="button" class="row" data-act="snoozeTog" aria-pressed="${dr.snooze}"><span class="lbl">LET PLAYERS SNOOZE</span><span class="tog ${dr.snooze ? 'on' : ''}"></span></button>` : ''}
+    ${!repeat ? `<p class="link" style="text-align:left;font-size:13px;margin:14px 0 0">${isAlarm ? 'Rings once' : 'Happens once'} on ${esc(longDate(d))}. Pick days to repeat it every week.</p>` : ''}
+    <div class="spacer"></div>
+    <div class="btns">
+      <button class="btn sec" type="submit">${editing ? 'Save changes' : isAlarm ? 'Send to team' : 'Add to schedule'}</button>
+      ${editing ? `<button type="button" class="btn ghost" data-act="delItem">${isAlarm ? 'Delete alarm' : 'Delete event'}</button>` : ''}
+    </div>
+  </form></div>`;
+}
+function vSent() {
+  const t = activeTeam(), it = t && (t.items || []).find(x => x.id === ui.sentId); if (!it) return vHome();
+  const ps = playersOf(t.code), seen = ps.filter(m => m.seen && m.seen[it.id]);
+  const days = it.days.some(Boolean) ? it.days.map((v, i) => v ? DSHORT[i] : '').filter(Boolean).join(' · ') : longDate(new Date(it.date + 'T12:00'));
+  return `<div class="scr" style="${themeVars(t)}"><div class="field">
+    ${topbar('ALARM SENT', ' ', 'noop')}${gap(8)}
+    <h1 class="h1">Your team’s set.</h1>
+    <div style="display:flex;align-items:center;gap:14px">${led(hm(it.hh, it.mm), 'sm')}
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="font-size:15px">${esc(it.title)} · ${ap(it.hh)}</b><small style="font-size:13px;color:var(--t1)">${esc([days, it.where].filter(Boolean).join(' · '))}</small></div></div>
+  </div><div class="body" style="gap:14px;padding-top:24px">
+    <span class="lbl">TEAM CODE</span>
+    <div class="cells gold">${t.code.split('').map(c => `<div class="cell">${esc(c)}</div>`).join('')}</div>
+    <p class="lede" style="color:var(--muted);font-size:14px">Players enter this code to join. New players get every future alarm too.</p>
+    <button class="row" data-act="roster" style="border-top:1px solid var(--line);border-bottom:0;padding-top:14px;gap:10px">${seen.length ? avatars(seen, 3) : ''}<span style="flex:1;font-weight:600;font-size:14px;color:#bbb">${seen.length} of ${ps.length} joined so far</span><span style="font-weight:600;font-size:13px;color:var(--muted)">Roster ›</span></button>
+    <div class="spacer"></div>
+    <div class="btns">
+      <button class="btn sec" data-act="share">Share invite link</button>
+      <button class="btn ghost" data-act="home">Back to home</button>
+    </div>
+  </div></div>`;
+}
+
+/* ================= Screens: home ================= */
+function vNoTeam() {
+  const coach = S.role === 'coach';
+  return `<div class="scr" style="${neutral}"><div class="field" style="gap:12px;padding-bottom:36px">
+    <div class="hdr"><div class="brandmark"><i></i>CREW CLOCK</div><button class="me" data-act="sheet" data-v="profile" aria-label="Profile">${esc((S.first || '?')[0].toUpperCase())}</button></div>
+    ${led('-:--', 'dim')}
+    <h1 class="h1" style="margin-top:8px">${coach ? 'No team yet' : 'You’re not on a team yet'}</h1>
+    <p class="lede">${coach ? 'Set up your team, then send your first alarm.' : 'Ask your coach for your team code. Once you join, their alarms show up here.'}</p>
+  </div><div class="body"><div class="spacer"></div><div class="btns">
+    ${coach ? `<button class="btn lime" data-act="createAnother">Set up your team</button><button class="btn ghost" data-act="joinAnother">Join a team instead</button>`
+      : `<button class="btn lime" data-act="joinAnother">Enter a team code</button>`}
+  </div></div></div>`;
+}
+function vHome() {
+  const t = activeTeam(); if (!t) return vNoTeam();
+  const code = t.code, role = myRole(code), coach = role === 'coach';
+  const nx = nextAlarm(t), ps = playersOf(code);
+  if (!coach) { let ch = false; for (const it of t.items || []) if (!S.seen[it.id]) { S.seen[it.id] = Date.now(); ch = true; } if (ch) setTimeout(publishMe, 0); }
+  const now = Date.now(), live = nx && now >= nx.t;
+  let fieldMid;
+  if (nx) {
+    const seen = seenCount(code, nx.it.id), left = ps.length - seen;
+    const upN = ps.filter(m => statusOf(m, nx.occ) === 'up').length;
+    fieldMid = `<p class="kicker">${esc(nx.it.title)}</p>
+      <div style="display:flex;align-items:flex-end;gap:8px">${led(hm(nx.it.hh, nx.it.mm))}<span style="font-weight:600;font-size:20px">${ap(nx.it.hh)}</span></div>
+      <p class="when">${live ? `<span class="pulse">Ringing now</span> · ${upN} of ${ps.length} up` : `${esc(dateLabel(nx.d))} · <span data-count="${nx.t}">${countdown(nx.t - now)}</span> · ${t.coachKey === S.key ? 'Set by you' : 'Set by ' + esc(coachName(t))}`}</p>
+      <div class="joined">${ps.length ? avatars(ps.filter(m => m.seen && m.seen[nx.it.id]).concat(ps.filter(m => !(m.seen && m.seen[nx.it.id]))), 4) : ''}
+        <div class="tx"><b>${live ? `${upN} of ${ps.length} up` : `${seen} of ${ps.length} joined`}</b><small>${ps.length ? (live ? `${ps.length - upN} still asleep` : left ? `${left} ${left === 1 ? 'hasn’t' : 'haven’t'} opened it` : 'Everyone’s seen it') : (coach ? 'Share your code to add players' : 'No players yet')}</small></div>
+        ${live ? `<button class="remind" data-act="live">${coach ? 'Watch live' : 'See who’s up'}</button>` : coach && left > 0 ? `<button class="remind" data-act="remind">Remind ${left}</button>` : !coach && role === 'player' ? '<span class="remind" style="background:rgba(0,0,0,.2);color:#fff;box-shadow:none">You’re in</span>' : ''}
+      </div>`;
+  } else {
+    fieldMid = `<p class="kicker">No alarms yet</p>${led('-:--', 'dim')}
+      <p class="when">${coach ? 'Send your team its first alarm.' : `${esc(coachName(t))} hasn’t set an alarm yet.`}</p><div style="height:${coach ? 30 : 8}px"></div>`;
+  }
+  const today = dayStart(new Date());
+  if (!ui.day) ui.day = dkey(today);
+  const week0 = addDays(today, -today.getDay());
+  const sel = new Date(ui.day + 'T12:00');
+  const dayItems = itemsOn(t, sel);
+  const tabs = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(week0, i), k = dkey(d), has = itemsOn(t, d, 'alarm').length;
+    return `<button class="tab ${k === ui.day ? 'on' : ''} ${d < today ? 'past' : ''}" data-act="day" data-v="${k}" aria-pressed="${k === ui.day}"><small>${D3[i]}</small><b>${d.getDate()}</b><span class="slot">${has ? '<i class="ico i-clock"></i>' : ''}</span></button>`; }).join('');
+  const rows = dayItems.map(it => { const n = seenCount(code, it.id);
+    return `<button class="item" data-act="item" data-v="${it.id}" ${coach ? '' : 'tabindex="-1" style="cursor:default"'}><span class="t">${hm(it.hh, it.mm)}</span><span class="tx"><b>${esc(it.title)}</b><small>${esc([ap(it.hh), it.where].filter(Boolean).join(' · '))}${it.kind === 'event' ? '' : ''}</small></span>${it.kind === 'alarm' ? `<span class="n">${n}/${ps.length}</span>` : '<span class="n" style="color:var(--muted)">Event</span>'}</button>`; }).join('');
+  return `<div class="scr" style="${themeVars(t)}"><div class="field full" style="gap:11px;padding-bottom:${coach ? 34 : 28}px">
+    <div class="hdr"><button class="teambtn" data-act="sheet" data-v="teams" aria-label="Switch team">${logoTag(t)}<span>${esc(t.name)}</span><i class="ico i-chev"></i></button>
+      <button class="me" data-act="sheet" data-v="profile" aria-label="Profile">${esc((S.first || '?')[0].toUpperCase())}</button></div>
+    ${fieldMid}
+  </div>
+  ${coach ? `<div class="seam"><button class="fab" data-act="newAlarm"><b>+</b>New team alarm</button></div>` : ''}
+  <div class="body home-body ${coach ? 'fabbed' : ''}">
+    <div class="sec"><b>This week</b><button data-act="schedule">Full schedule ›</button></div>
+    <div class="tabs">${tabs}</div>
+    <div class="sec"><b>${esc(longDate(sel))}</b></div>
+    <div class="list">${rows || `<p class="empty">${coach ? 'Nothing on this day yet.' : 'Nothing on this day.'}</p>`}
+      ${coach ? `<button class="add" data-act="addEvent"><b>+</b>Add event</button>` : ''}</div>
+  </div></div>`;
+}
+function vSchedule() {
+  const t = activeTeam(); if (!t) return vHome();
+  const coach = myRole(t.code) === 'coach', today = dayStart(new Date());
+  let html = '';
+  for (let i = 0; i < 14; i++) { const d = addDays(today, i), its = itemsOn(t, d); if (!its.length) continue;
+    html += `<div class="sec" style="margin:${html ? 22 : 0}px 0 10px"><b>${esc(i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : longDate(d))}</b></div><div class="list">` +
+      its.map(it => `<button class="item" data-act="item" data-v="${it.id}" ${coach ? '' : 'tabindex="-1" style="cursor:default"'}><span class="t">${hm(it.hh, it.mm)}</span><span class="tx"><b>${esc(it.title)}</b><small>${esc([ap(it.hh), it.where].filter(Boolean).join(' · '))}</small></span>${it.kind === 'alarm' ? '<i class="ico i-clock"></i>' : '<span class="n" style="color:var(--muted)">Event</span>'}</button>`).join('') + '</div>'; }
+  return `<div class="scr" style="${themeVars(t)}"><div class="field">
+    ${topbar('NEXT 2 WEEKS')}${gap(20)}<h1 class="h1">Full schedule</h1><p class="lede">${esc(t.name)}</p>
+  </div><div class="body">${html || '<p class="empty">Nothing scheduled in the next two weeks.</p>'}
+    ${coach ? `<div class="btns" style="margin-top:24px"><button class="btn sec" data-act="newAlarm">New team alarm</button><button class="btn ghost" data-act="addEvent">Add event</button></div>` : ''}
+  </div></div>`;
+}
+function vRoster() {
+  const t = activeTeam(); if (!t) return vHome();
+  const ms = membersOf(t.code), nx = nextAlarm(t), ps = ms.filter(m => m.role === 'player'), fs = ms.filter(m => m.role === 'parent');
+  const row = m => { const opened = nx && m.seen && m.seen[nx.it.id];
+    return `<div class="member"><span class="dot" style="background:${AVC[hash(m.key) % AVC.length]}">${esc((m.first || '?')[0].toUpperCase())}</span><span class="tx"><b>${esc(short(m.first, m.last))}${m.key === S.key ? ' (you)' : ''}</b><small>${m.role === 'parent' ? 'Parent or staff' : 'Player'}</small></span>${nx && m.role === 'player' ? `<span class="st ${opened ? 'up' : ''}">${opened ? 'Opened' : 'Not yet'}</span>` : ''}</div>`; };
+  return `<div class="scr" style="${themeVars(t)}"><div class="field">
+    ${topbar('ROSTER')}${gap(20)}<h1 class="h1">${esc(t.name)}</h1><p class="lede">${ps.length} ${ps.length === 1 ? 'player' : 'players'}${fs.length ? ' · ' + fs.length + ' following' : ''} · ${esc(coachName(t))}</p>
+  </div><div class="body">
+    <span class="lbl grouplbl">PLAYERS</span>${ps.map(row).join('') || '<p class="empty">No players yet. Share your team code to add them.</p>'}
+    ${fs.length ? `<span class="lbl grouplbl">PARENTS AND STAFF</span>${fs.map(row).join('')}` : ''}
+    <div class="spacer"></div>
+    <div class="btns" style="margin-top:24px"><button class="btn sec" data-act="share">Share invite link</button></div>
+  </div></div>`;
+}
+
+/* ================= Screens: ringing ================= */
+function lights(ps, occ, meKey) {
+  const order = ps.slice().sort((a, b) => { const ra = a.ring && a.ring[occ], rb = b.ring && b.ring[occ];
+    const sa = ra && ra.st === 'up' ? num(ra.at) : Infinity, sb = rb && rb.st === 'up' ? num(rb.at) : Infinity; return sa - sb; });
+  return `<div class="lights" aria-hidden="true">${order.map(m => { const s = statusOf(m, occ); return `<i class="${s === 'up' ? 'up' : s === 'snz' ? 'snz' : ''} ${m.key === meKey && s === 'up' ? 'me' : ''}"></i>`; }).join('')}</div>`;
+}
+function vRing(r) {
+  const t = r.team, ps = playersOf(r.code), up = ps.filter(m => statusOf(m, r.occ) === 'up').length;
+  const mine = S.ring[r.occ], snoozesLeft = MAX_SNOOZE - num(mine && mine.n);
+  return `<div class="scr" style="${themeVars(t)}"><div class="field grow" style="gap:10px;padding-top:calc(64px + var(--safe-t));padding-bottom:calc(40px + var(--safe-b))">
+    <p class="step" style="font-size:12px;letter-spacing:.96px">${esc(coachName(t))}’s alarm</p>
+    <h1 class="h1" style="font-size:34px">${esc(r.it.title)}</h1>
+    ${gap(24)}
+    ${led(hm(r.it.hh, r.it.mm), 'lg')}
+    <p class="lede" style="font-weight:600">${esc([longDate(r.d), r.it.where].filter(Boolean).join(' · '))}</p>
+    ${gap(30)}
+    <div class="whosup"><span>WHO’S UP</span><span>${up} of ${ps.length}</span></div>
+    ${lights(ps, r.occ, S.key)}
+    <div class="spacer"></div>
+    <div class="swipe" id="swipe" role="slider" aria-label="Swipe all the way to say you’re up" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="fill"></div><div class="knob">→</div><span class="lab">Swipe — I’m up</span></div>
+    ${r.it.snooze ? (snoozesLeft > 0 ? `<button class="btn ghost" data-act="snooze" style="margin-top:4px">Snooze 5 min${snoozesLeft === 1 ? ' (last one)' : ''}</button>` : `<p class="note">No snoozes left</p>`)
+      : `<p class="note">Coach turned off snooze for this alarm</p>`}
+  </div></div>`;
+}
+function vUp() {
+  const occ = ui.upOcc; if (!occ) return vHome();
+  const [id, dk] = occ.split('@');
+  let team = null, code = null, it = null;
+  for (const m of S.teams) { const t = teamOf(m.code); const x = t && (t.items || []).find(i => i.id === id); if (x) { team = t; code = m.code; it = x; break; } }
+  if (!it) return vHome();
+  const ps = playersOf(code), ups = ps.filter(m => statusOf(m, occ) === 'up').sort((a, b) => num(a.ring[occ].at) - num(b.ring[occ].at));
+  const rank = ups.findIndex(m => m.key === S.key) + 1, mine = S.ring[occ];
+  const at = new Date(num(mine && mine.at) || Date.now());
+  const d = new Date(dk + 'T12:00'), now = Date.now();
+  const later = itemsOn(team, d).filter(x => x.id !== id && atOn(x, d).getTime() > now - 5 * 60e3);
+  return `<div class="scr" style="${themeVars(team)}"><div class="field" style="gap:10px;padding-top:calc(64px + var(--safe-t));padding-bottom:36px">
+    <p class="step" style="font-size:12px;letter-spacing:.96px">${esc(it.title)} · ${hm(at.getHours(), at.getMinutes())} ${ap(at.getHours())}</p>
+    <h1 class="h1" style="font-size:44px">You’re up.</h1>
+    <p class="lede" style="font-size:16px">${rank ? `${ordinal(rank)} on the team. ` : ''}Coach can see you’re awake.</p>
+    ${gap(18)}
+    <div class="whosup"><span>WHO’S UP</span><span>${ups.length} of ${ps.length}</span></div>
+    ${lights(ps, occ, S.key)}
+  </div><div class="body" style="padding-top:24px">
+    <span class="lbl">BEFORE YOU GO</span>${gap(6)}
+    <div class="lines">${later.length ? later.map(x => `<div class="ln"><span class="t">${hm(x.hh, x.mm)}</span><span class="tx"><b>${esc(x.title)}</b><small>${esc([ap(x.hh), x.where].filter(Boolean).join(' · '))}</small></span></div>`).join('')
+      : `<div class="ln"><span class="tx"><b>Nothing else today</b><small>${it.where ? 'Head to ' + esc(it.where) + '.' : 'Have a good one.'}</small></span></div>`}</div>
+    <div class="spacer"></div>
+    <button class="btn sec" data-act="home">Back to home</button>
+  </div></div>`;
+}
+function vLive() {
+  const l = ui.liveOcc && (() => { const [id, dk] = ui.liveOcc.split('@'); for (const m of S.teams) { const t = teamOf(m.code), it = t && (t.items || []).find(i => i.id === id); if (it) return { team: t, code: m.code, it, d: new Date(dk + 'T12:00'), occ: ui.liveOcc }; } return null; })();
+  if (!l) return vHome();
+  const ps = playersOf(l.code), coach = myRole(l.code) === 'coach';
+  const groups = { up: [], snz: [], none: [] };
+  ps.forEach(m => groups[statusOf(m, l.occ) || 'none'].push(m));
+  groups.up.sort((a, b) => num(a.ring[l.occ].at) - num(b.ring[l.occ].at));
+  const row = (m, txt, cls) => `<div class="member"><span class="dot" style="background:${AVC[hash(m.key) % AVC.length]}">${esc((m.first || '?')[0].toUpperCase())}</span><span class="tx"><b>${esc(short(m.first, m.last))}${m.key === S.key ? ' (you)' : ''}</b></span><span class="st ${cls}">${txt}</span></div>`;
+  const tm = ms => { const d = new Date(ms); return hm(d.getHours(), d.getMinutes()); };
+  return `<div class="scr" style="${themeVars(l.team)}"><div class="field" style="gap:10px;padding-top:calc(28px + var(--safe-t))">
+    ${topbar('LIVE', '‹  Home', 'home')}${gap(14)}
+    <p class="step" style="font-size:12px;letter-spacing:.96px">${esc(l.it.title)} · ${hm(l.it.hh, l.it.mm)} ${ap(l.it.hh)}</p>
+    <div style="display:flex;align-items:flex-end;gap:12px"><span style="font-weight:800;font-size:64px;line-height:1">${groups.up.length}</span><span class="lede" style="font-size:18px;font-weight:700;padding-bottom:8px">of ${ps.length} up</span></div>
+    ${gap(6)}
+    <div class="whosup"><span>WHO’S UP</span><span>${groups.up.length} of ${ps.length}</span></div>
+    ${lights(ps, l.occ)}
+  </div><div class="body" style="padding-top:24px">
+    ${groups.none.length ? `<span class="lbl grouplbl">STILL SLEEPING · ${groups.none.length}</span>${groups.none.map(m => row(m, 'Asleep', '')).join('')}` : ''}
+    ${groups.snz.length ? `<span class="lbl grouplbl">SNOOZING · ${groups.snz.length}</span>${groups.snz.map(m => row(m, 'Snoozing', '')).join('')}` : ''}
+    ${groups.up.length ? `<span class="lbl grouplbl">UP · ${groups.up.length}</span>${groups.up.map(m => row(m, tm(m.ring[l.occ].at), 'up')).join('')}` : ''}
+    ${!ps.length ? '<p class="empty">No players on this team yet.</p>' : ''}
+    <div class="spacer"></div>
+    <div class="btns" style="margin-top:24px">
+      ${coach && (groups.none.length + groups.snz.length) ? `<button class="btn sec" data-act="nudge">Ring the ${groups.none.length + groups.snz.length} still asleep</button>` : ''}
+      <button class="btn ghost" data-act="home">Back to home</button>
+    </div>
+  </div></div>`;
+}
+
+/* ================= Sheets ================= */
+function vSheet() {
+  const s = ui.sheet; if (!s) return '';
+  let inner = '';
+  if (s === 'sport' || s === 'level' || s === 'sound') {
+    const list = s === 'sport' ? SPORTS : s === 'level' ? LEVELS : SOUNDS, cur = s === 'sound' ? ui.draft && ui.draft.sound : ui.form[s];
+    inner = `<h3>${s === 'sport' ? 'Sport' : s === 'level' ? 'Level' : 'Alarm sound'}</h3>${s === 'sound' ? '<p class="link" style="text-align:left;margin:0 0 6px">Tap one to hear it.</p>' : ''}
+      ${list.map(x => `<button class="pick ${x === cur ? 'on' : ''}" data-act="pick" data-v="${esc(x)}">${esc(x)}${x === cur ? '<span class="tick"></span>' : ''}</button>`).join('')}
+      ${s === 'sound' ? '<button class="btn sec" data-act="close" style="margin-top:18px">Done</button>' : ''}`;
+  } else if (s === 'teams') {
+    inner = `<h3>Your teams</h3>${S.teams.map(m => { const t = teamOf(m.code); if (!t) return ''; return `<button class="tm" data-act="switchTeam" data-v="${m.code}" style="${themeVars(t)}">${logoTag(t)}<span class="tx"><b>${esc(t.name)}</b><small>${m.role === 'coach' ? 'Coach' : m.role === 'parent' ? 'Following' : 'Player'} · ${esc(t.code)}</small></span>${m.code === S.active ? '<span class="tick" style="width:10px;height:10px;border-radius:50%;background:var(--c2)"></span>' : ''}</button>`; }).join('')}
+      <div class="btns" style="margin-top:18px"><button class="btn ghost" data-act="joinAnother">Join a team with a code</button>${S.role === 'coach' || S.teams.some(m => m.role === 'coach') ? '<button class="btn ghost" data-act="createAnother">Set up another team</button>' : ''}</div>`;
+  } else if (s === 'profile') {
+    const t = activeTeam(), role = t && myRole(t.code);
+    const canNotify = 'Notification' in window && Notification.permission === 'default';
+    inner = `<div style="display:flex;align-items:center;gap:14px;margin-bottom:8px"><span class="me" style="width:56px;height:56px;border-radius:28px;font-size:22px;background:#333;color:#fff">${esc((S.first || '?')[0].toUpperCase())}</span><div><h3 style="margin:0">${esc(clean(S.first + ' ' + S.last, 42))}</h3><p class="link" style="text-align:left;margin:2px 0 0">${t ? (role === 'coach' ? 'Coach' : role === 'parent' ? 'Following' : 'Player') + ' · ' + esc(t.name) : 'Not on a team'}</p></div></div>
+      ${t ? `<button class="row" data-act="roster"><span class="lbl">ROSTER</span><span class="val chev">${playersOf(t.code).length} players</span></button>
+      <button class="row" data-act="share"><span class="lbl">TEAM CODE</span><span class="val chev" style="letter-spacing:2px">${esc(t.code)}</span></button>` : ''}
+      ${canNotify ? `<button class="row" data-act="notif"><span class="lbl">ALERTS</span><span class="val chev">Turn on</span></button>` : ''}
+      <p class="link" style="text-align:left;font-size:13px;margin:14px 0 0">Keep Crew Clock open on alarm mornings. It rings while the page is open, and sends an alert if notifications are on.</p>
+      <div class="btns" style="margin-top:20px">${t && role !== 'coach' ? '<button class="btn ghost" data-act="leave">Leave this team</button>' : ''}<button class="btn ghost" data-act="logout">Log out</button></div>`;
+  } else if (s === 'confirmLeave') {
+    inner = `<h3>Leave this team?</h3><p class="link" style="text-align:left;margin:0 0 18px">You’ll stop getting its alarms. You can join again with the team code.</p><div class="btns"><button class="btn sec" data-act="leaveYes">Leave team</button><button class="btn ghost" data-act="close">Stay</button></div>`;
+  } else if (s === 'confirmLogout') {
+    inner = `<h3>Log out?</h3><p class="link" style="text-align:left;margin:0 0 18px">${S.teams.some(m => m.role === 'coach') ? 'Your team keeps its alarms. Log back in with your name and team code.' : 'Log back in any time with your name and team code.'}</p><div class="btns"><button class="btn sec" data-act="logoutYes">Log out</button><button class="btn ghost" data-act="close">Cancel</button></div>`;
+  }
+  return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div></div>`;
+}
+
+/* ================= Render ================= */
+let dirty = true, lastRing = null;
+function current() {
+  const r = ringingNow();
+  if (r && ui.screen !== 'up') { if (!lastRing || lastRing !== r.occ) { lastRing = r.occ; notify(r.it.title, coachName(r.team) + '’s alarm is ringing. Swipe to say you’re up.'); } return vRing(r); }
+  lastRing = null;
+  switch (ui.screen) {
+    case 'welcome': return vWelcome(); case 'role': return vRole(); case 'name': return vName(); case 'code': return vCode();
+    case 'confirm': return vConfirm(); case 'setup': return vSetup(); case 'login': return vLogin(); case 'alarm': return vAlarm();
+    case 'sent': return vSent(); case 'schedule': return vSchedule(); case 'roster': return vRoster(); case 'up': return vUp(); case 'live': return vLive();
+    default: return vHome();
+  }
+}
+const $app = document.getElementById('app');
+function render(force) {
+  const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'file';
+  if (!force && (typing || dragging)) return;
+  let html = current() + vSheet() + (ui.toast && Date.now() - ui.toastT < 3200 ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : '');
+  if (ui.sheet && ui.shownSheet === ui.sheet) html = html.replace('<div class="scrim"', '<div class="scrim still-s"');
+  if (html === ui.lastHtml) return;
+  const focusId = typing ? document.activeElement.getAttribute('data-in') : null, sel = typing ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+  const sheetEl = document.querySelector('.sheet'), sheetTop = sheetEl ? sheetEl.scrollTop : 0;
+  $app.innerHTML = html; ui.lastHtml = html;
+  $app.classList.toggle('still', !!ui.sheet && ui.shownSheet === ui.sheet);
+  ui.shownSheet = ui.sheet;
+  const ns = document.querySelector('.sheet'); if (ns) ns.scrollTop = sheetTop;
+  if (focusId) { const el = $app.querySelector(`[data-in="${focusId}"]`); if (el) { el.focus(); try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+  bindSwipe();
+  dirty = false;
+}
+
+/* ================= Actions ================= */
+async function act(a, v, el) {
+  switch (a) {
+    case 'noop': return;
+    case 'back': return back();
+    case 'create': ui.form = { role: S.role }; return go('role');
+    case 'login': ui.form = {}; ui.code = JOIN; ui.codeErr = ''; return go('login');
+    case 'role': ui.form.role = v; return render(true);
+    case 'roleNext': if (!ui.form.role) return; S.role = ui.form.role; save(); return go('name');
+    case 'nameNext': {
+      const first = clean(ui.form.first ?? S.first, 20); if (!first) return;
+      S.first = first; S.last = clean(ui.form.last ?? S.last, 20); save();
+      if (S.role === 'coach') { ui.form = Object.assign({}, { role: S.role }); return go('setup'); }
+      ui.codeErr = ''; return go('code');
+    }
+    case 'paste': try { const t = await navigator.clipboard.readText(); ui.code = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ui.codeErr = ''; render(true); } catch (e) { toast('Couldn’t read the clipboard. Type the code instead.'); } return;
+    case 'findTeam': {
+      if (ui.code.length !== 6 || ui.looking) return;
+      ui.looking = true; ui.codeErr = ''; render(true);
+      const t = await lookup(ui.code); ui.looking = false;
+      if (!t) { ui.codeErr = 'No team found with that code. Check it with your coach.'; return render(true); }
+      if (myRole(t.code)) { S.active = t.code; save(); toast('You’re already on ' + t.name + '.'); ui.adding = false; ui.hist = []; return go('home', { replace: true }); }
+      ui.found = t; return go('confirm');
+    }
+    case 'skip': finishOnboarding(null); return go('home', { replace: true });
+    case 'notMine': ui.found = null; ui.code = ''; ui.codeErr = ''; return back();
+    case 'joinYes': {
+      const t = ui.found; if (!t) return;
+      const role = S.role === 'parent' ? 'parent' : 'player';
+      if (!S.teams.find(m => m.code === t.code)) S.teams.push({ code: t.code, role, at: Date.now() });
+      S.cache[t.code] = t; watch(t.code); askNotify();
+      finishOnboarding(t.code); ui.adding = false; ui.found = null; ui.code = ''; ui.day = null;
+      toast(role === 'parent' ? 'You’re following ' + t.name + '.' : 'You’re on ' + t.name + '.');
+      return go('home', { replace: true });
+    }
+    case 'sheet': ui.sheet = v; return render(true);
+    case 'close': ui.sheet = null; return render(true);
+    case 'scrim': if (el && el.classList.contains('scrim')) { ui.sheet = null; render(true); } return;
+    case 'pick': {
+      if (ui.sheet === 'sound') { ui.draft.sound = v; unlock(); play(v); return render(true); }
+      ui.form[ui.sheet] = v; ui.sheet = null; return render(true);
+    }
+    case 'c1': ui.form.c1 = +v; return render(true);
+    case 'c2': ui.form.c2 = +v; return render(true);
+    case 'createTeam': {
+      const f = ui.form, name = clean(f.tname, 30); if (!name) return;
+      const code = makeCode(name);
+      S.own[code] = { code, name, sport: f.sport, level: f.level, c1: f.c1, c2: f.c2, logo: f.logo || '', coachKey: S.key, coachFirst: S.first, coachLast: S.last, items: [], ts: Date.now() };
+      S.teams.push({ code, role: 'coach', at: Date.now() }); watch(code); publishTeam(code);
+      finishOnboarding(code); ui.adding = false; ui.day = null; ui.form = {};
+      ui.draft = newDraft('alarm'); ui.hist = ['home']; ui.screen = 'alarm'; window.scrollTo(0, 0); return render(true);
+    }
+    case 'cancelDraft': ui.draft = null; return back();
+    case 'ap': { const d = ui.draft; if (v === 'AM' && d.hh >= 12) d.hh -= 12; if (v === 'PM' && d.hh < 12) d.hh += 12; return render(true); }
+    case 'dayTog': ui.draft.days[+v] = ui.draft.days[+v] ? 0 : 1; return render(true);
+    case 'tstep': { const [w, dir] = v.split(':'); selectCol(w); stepTime(w, +dir); return; }
+    case 'snoozeTog': ui.draft.snooze = !ui.draft.snooze; return render(true);
+    case 'saveDraft': {
+      const t = activeTeam(), d = ui.draft; if (!t || !d || myRole(t.code) !== 'coach') return;
+      const own = S.own[t.code];
+      const it = { id: d.id || 'i' + uid(), kind: d.kind, title: clean(d.title, 28) || (d.kind === 'alarm' ? 'Team alarm' : 'Event'), hh: d.hh, mm: d.mm, days: d.days.slice(), date: d.date, where: clean(d.where, 32), sound: d.sound, snooze: !!d.snooze, created: d.created || Date.now() };
+      if (!it.days.some(Boolean) && it.kind === 'alarm' && atOn(it, new Date(it.date + 'T12:00')).getTime() < Date.now()) { toast('That time already passed. Pick a later time or another day.'); return; }
+      const ix = own.items.findIndex(x => x.id === it.id);
+      if (ix >= 0) { own.items[ix] = it; } else own.items.push(it);
+      publishTeam(t.code); ui.day = it.days.some(Boolean) ? ui.day : it.date;
+      const wasNew = !d.id; ui.draft = null;
+      if (wasNew && it.kind === 'alarm') { ui.sentId = it.id; ui.hist = ['home']; ui.screen = 'sent'; window.scrollTo(0, 0); return render(true); }
+      toast(wasNew ? 'Added to the schedule.' : 'Saved.'); ui.hist = []; return go('home', { replace: true });
+    }
+    case 'delItem': {
+      const t = activeTeam(), d = ui.draft; if (!t || !d) return;
+      S.own[t.code].items = S.own[t.code].items.filter(x => x.id !== d.id); publishTeam(t.code);
+      ui.draft = null; toast(d.kind === 'alarm' ? 'Alarm deleted.' : 'Event deleted.'); ui.hist = []; return go('home', { replace: true });
+    }
+    case 'newAlarm': ui.draft = newDraft('alarm'); return go('alarm');
+    case 'addEvent': ui.draft = newDraft('event', ui.day ? new Date(ui.day + 'T12:00') : null); return go('alarm');
+    case 'item': {
+      const t = activeTeam(); if (!t || myRole(t.code) !== 'coach') return;
+      const it = (t.items || []).find(x => x.id === v); if (!it) return;
+      ui.draft = Object.assign({}, it, { days: it.days.slice() }); return go('alarm');
+    }
+    case 'home': ui.hist = []; ui.upOcc = null; return go('home', { replace: true });
+    case 'day': ui.day = v; return render(true);
+    case 'schedule': return go('schedule');
+    case 'roster': ui.sheet = null; return go('roster');
+    case 'share': {
+      const t = activeTeam(); if (!t) return;
+      const url = location.origin + location.pathname + '?join=' + t.code;
+      const text = `Join ${t.name} on Crew Clock. Team code: ${t.code}`;
+      if (navigator.share) { try { await navigator.share({ title: 'Crew Clock', text, url }); } catch (e) {} return; }
+      try { await navigator.clipboard.writeText(text + '\n' + url); toast('Invite link copied.'); } catch (e) { toast('Team code: ' + t.code); }
+      return;
+    }
+    case 'remind': {
+      const t = activeTeam(), nx = nextAlarm(t); if (!t || !nx) return;
+      const ids = playersOf(t.code).filter(m => !(m.seen && m.seen[nx.it.id])).map(m => m.key);
+      S.own[t.code].remind = { at: Date.now(), ids, title: nx.it.title, hh: nx.it.hh, mm: nx.it.mm }; publishTeam(t.code);
+      return toast(`Reminder sent to ${ids.length} ${ids.length === 1 ? 'player' : 'players'}.`);
+    }
+    case 'live': { const t = activeTeam(), nx = nextAlarm(t); if (!nx) return; ui.liveOcc = nx.occ; ui.liveSeen.add(nx.occ); return go('live'); }
+    case 'nudge': {
+      const [id] = (ui.liveOcc || '').split('@'); const code = S.teams.find(m => { const t = teamOf(m.code); return t && (t.items || []).some(i => i.id === id); });
+      if (!code || myRole(code.code) !== 'coach') return;
+      const ids = playersOf(code.code).filter(m => statusOf(m, ui.liveOcc) !== 'up').map(m => m.key);
+      S.own[code.code].nudge = { at: Date.now(), occ: ui.liveOcc, ids }; publishTeam(code.code);
+      return toast(`Ringing ${ids.length} ${ids.length === 1 ? 'phone' : 'phones'} again.`);
+    }
+    case 'snooze': {
+      const r = ringingNow(); if (!r || !r.it.snooze) return;
+      const cur = S.ring[r.occ] || {}; if (num(cur.n) >= MAX_SNOOZE) return;
+      S.ring[r.occ] = { st: 'snz', at: Date.now(), until: Date.now() + SNOOZE_MS, n: num(cur.n) + 1 }; publishMe();
+      toast('Snoozed 5 minutes. Your team can see it.'); return;
+    }
+    case 'switchTeam': S.active = v; ui.day = null; ui.sheet = null; save(); return render(true);
+    case 'joinAnother': ui.sheet = null; ui.adding = S.onboarded; ui.code = ''; ui.codeErr = ''; return go('code');
+    case 'createAnother': ui.sheet = null; ui.adding = S.onboarded; ui.form = {}; S.role = S.role === 'coach' ? 'coach' : S.role; return go('setup');
+    case 'notif': askNotify(); ui.sheet = null; return render(true);
+    case 'leave': ui.sheet = 'confirmLeave'; return render(true);
+    case 'leaveYes': {
+      const code = S.active; pub(`${NS}/m/${code}/${S.key}`, null);
+      S.teams = S.teams.filter(m => m.code !== code); delete S.cache[code]; S.active = null; ui.sheet = null; save(); toast('You left the team.'); return go('home', { replace: true });
+    }
+    case 'logout': ui.sheet = 'confirmLogout'; return render(true);
+    case 'logoutYes': {
+      for (const m of S.teams) if (m.role !== 'coach') pub(`${NS}/m/${m.code}/${S.key}`, null);
+      ls.del(STORE); setTimeout(() => location.replace(location.pathname), 400); return;
+    }
+    case 'doLogin': {
+      const first = clean(ui.form.first, 20), last = clean(ui.form.last, 20); if (!first || ui.code.length !== 6 || ui.looking) return;
+      ui.looking = true; ui.codeErr = ''; render(true);
+      const t = await lookup(ui.code); ui.looking = false;
+      if (!t) { ui.codeErr = 'No team found with that code.'; return render(true); }
+      const same = (a, b) => clean(a, 20).toLowerCase() === clean(b, 20).toLowerCase();
+      S.first = first; S.last = last;
+      if (same(t.coachFirst, first) && same(t.coachLast, last)) {
+        S.key = t.coachKey; S.role = 'coach'; S.own[t.code] = JSON.parse(JSON.stringify(t));
+        S.teams = [{ code: t.code, role: 'coach', at: Date.now() }];
+      } else {
+        const m = Object.values(R.members[t.code] || {}).find(x => same(x.first, first) && same(x.last, last));
+        if (m) { S.key = m.key; S.seen = Object.assign({}, m.seen || {}); S.ring = Object.assign({}, m.ring || {}); }
+        const role = m && m.role === 'parent' ? 'parent' : 'player'; S.role = role;
+        S.teams = [{ code: t.code, role, at: m ? num(m.at) || Date.now() : Date.now() }]; S.cache[t.code] = t;
+      }
+      watch(t.code); finishOnboarding(t.code); publishAll(); toast('Welcome back, ' + first + '.');
+      return go('home', { replace: true });
+    }
+  }
+}
+
+/* ================= Events ================= */
+$app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  if (el.tagName === 'BUTTON' && el.getAttribute('type') === 'submit') return;
+  e.preventDefault(); act(el.dataset.act, el.dataset.v, el);
+});
+$app.addEventListener('submit', e => { e.preventDefault(); const f = e.target.closest('[data-submit]'); if (f) act(f.dataset.submit); });
+$app.addEventListener('input', e => {
+  const el = e.target, k = el.dataset.in; if (!k) return;
+  if (k === 'code') { ui.code = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); el.value = ui.code; ui.codeErr = '';
+    const cells = $app.querySelectorAll('.cells .cell'); cells.forEach((c, i) => { c.textContent = ui.code[i] || ''; c.classList.toggle('cur', i === Math.min(ui.code.length, 5)); });
+    const btn = $app.querySelector('button[type=submit]'); if (btn) btn.disabled = ui.code.length !== 6 || (ui.screen === 'login' && !clean(ui.form.first, 20));
+    const err = $app.querySelector('.err'); if (err) err.remove();
+    return; }
+  if (ui.draft && ['title', 'where', 'date'].includes(k) && ui.screen === 'alarm') { ui.draft[k] = el.value; if (k === 'date') render(true); return; }
+  ui.form[k] = el.value;
+  const btn = $app.querySelector('button[type=submit][data-need]');
+  if (btn) btn.disabled = !clean(ui.form[btn.dataset.need], 30) || (ui.screen === 'login' && ui.code.length !== 6);
+});
+$app.addEventListener('focusin', e => { if (e.target.id === 'codeIn') { const cells = $app.querySelectorAll('.cells .cell'); cells.forEach((c, i) => c.classList.toggle('cur', i === Math.min(ui.code.length, 5))); } });
+$app.addEventListener('focusout', e => { if (e.target.id === 'codeIn') $app.querySelectorAll('.cells .cell').forEach(c => c.classList.remove('cur')); setTimeout(() => render(), 0); });
+$app.addEventListener('change', e => {
+  const el = e.target; if (el.dataset.file !== 'logo' || !el.files || !el.files[0]) return;
+  const img = new Image(), url = URL.createObjectURL(el.files[0]);
+  img.onload = () => { const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
+    const s = Math.min(n / img.width, n / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
+    let d = c.toDataURL('image/png'); if (d.length > 60000) d = c.toDataURL('image/jpeg', .85);
+    ui.form.logo = d; URL.revokeObjectURL(url); render(true); };
+  img.onerror = () => { toast('That image didn’t load. Try a PNG or JPG.'); URL.revokeObjectURL(url); };
+  img.src = url;
+});
+
+// Drag a number up or down to change it (create alarm). Arrow keys and the scroll wheel work too.
+let dragging = null;
+function selectCol(which) {
+  if (!ui.draft) return; ui.draft.sel = which;
+  $app.querySelectorAll('.tcol').forEach(c => c.classList.toggle('sel', c.dataset.col === which));
+}
+function stepTime(which, dir) {
+  const d = ui.draft; if (!d) return;
+  if (which === 'h') { const pm = d.hh >= 12; let h = d.hh % 12 || 12; h = ((h - 1 + dir + 12) % 12) + 1; d.hh = (h % 12) + (pm ? 12 : 0); }
+  else if (which === 'm10') d.mm = ((Math.floor(d.mm / 10) + dir + 6) % 6) * 10 + d.mm % 10;
+  else d.mm = Math.floor(d.mm / 10) * 10 + ((d.mm % 10 + dir + 10) % 10);
+  const h = String(d.hh % 12 || 12), m = String(d.mm).padStart(2, '0');
+  const val = which === 'h' ? h : which === 'm10' ? m[0] : m[1];
+  const g = $app.querySelector(`[data-drag="${which}"]`); if (g) { g.innerHTML = val.split('').map(digit).join(''); g.setAttribute('aria-valuenow', val); }
+  buzz(4);
+}
+$app.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-drag]'); if (!g) return;
+  e.preventDefault(); selectCol(g.dataset.drag); g.setPointerCapture(e.pointerId); dragging = { which: g.dataset.drag, y: e.clientY, el: g };
+});
+$app.addEventListener('pointermove', e => {
+  if (!dragging) return; const dy = dragging.y - e.clientY;
+  if (Math.abs(dy) >= 18) { stepTime(dragging.which, dy > 0 ? 1 : -1); dragging.y = e.clientY; }
+});
+const endDrag = () => { if (dragging) { dragging = null; ui.lastHtml = ''; } };
+$app.addEventListener('pointerup', endDrag); $app.addEventListener('pointercancel', endDrag);
+$app.addEventListener('wheel', e => { const g = e.target.closest('[data-drag]'); if (!g) return; e.preventDefault(); stepTime(g.dataset.drag, e.deltaY < 0 ? 1 : -1); ui.lastHtml = ''; }, { passive: false });
+$app.addEventListener('keydown', e => {
+  const g = e.target.closest('[data-drag]');
+  if (g && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); selectCol(g.dataset.drag); stepTime(g.dataset.drag, e.key === 'ArrowUp' ? 1 : -1); ui.lastHtml = ''; }
+});
+
+// Swipe — I'm up: only a drag all the way across counts.
+function bindSwipe() {
+  const sw = document.getElementById('swipe'); if (!sw || sw.bound) return; sw.bound = true;
+  const knob = sw.querySelector('.knob'), fill = sw.querySelector('.fill'), lab = sw.querySelector('.lab');
+  let x0 = null, pos = 0;
+  const max = () => sw.clientWidth - 12 - knob.offsetWidth;
+  const set = p => { pos = Math.max(0, Math.min(max(), p)); knob.style.transform = `translateX(${pos}px)`; fill.style.width = (56 + pos) + 'px'; lab.style.opacity = String(1 - pos / max()); sw.setAttribute('aria-valuenow', String(Math.round(pos / max() * 100))); };
+  const done = () => { if (pos >= max() - 4) wakeUp(); else { knob.style.transition = fill.style.transition = 'transform .25s, width .25s'; set(0); setTimeout(() => { knob.style.transition = fill.style.transition = ''; }, 260); } };
+  sw.addEventListener('pointerdown', e => { if (!e.target.closest('.knob')) return; e.preventDefault(); sw.setPointerCapture(e.pointerId); x0 = e.clientX - pos; dragging = 'swipe'; });
+  sw.addEventListener('pointermove', e => { if (x0 == null) return; set(e.clientX - x0); });
+  const up = () => { if (x0 == null) return; x0 = null; dragging = null; done(); };
+  sw.addEventListener('pointerup', up); sw.addEventListener('pointercancel', up);
+  sw.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); set(pos + max() / 5); if (pos >= max() - 4) wakeUp(); } if (e.key === 'ArrowLeft') { e.preventDefault(); set(pos - max() / 5); } });
+}
+function wakeUp() {
+  const r = ringingNow(); if (!r) return;
+  S.ring[r.occ] = { st: 'up', at: Date.now(), n: num(S.ring[r.occ] && S.ring[r.occ].n) };
+  publishMe(); buzz([30, 40, 30]); ui.upOcc = r.occ; ui.hist = []; ui.screen = 'up'; window.scrollTo(0, 0); render(true);
+}
+
+/* ================= Clock ================= */
+let ringTick = 0;
+setInterval(() => {
+  const now = Date.now();
+  // live countdowns without a full redraw
+  document.querySelectorAll('[data-count]').forEach(el => { el.textContent = countdown(+el.dataset.count - now); });
+  // reminders and "ring again" from the coach
+  for (const m of S.teams) {
+    if (m.role === 'coach') continue;
+    const t = teamOf(m.code); if (!t) continue;
+    const heard = num(S.heard[m.code]);
+    if (t.remind && num(t.remind.at) > heard && (t.remind.ids || []).includes(S.key)) {
+      S.heard[m.code] = num(t.remind.at); save();
+      const txt = `${coachName(t)}: ${t.remind.title} at ${hm(t.remind.hh, t.remind.mm)} ${ap(t.remind.hh)}. Open Crew Clock so you’re counted.`;
+      toast(txt); notify(t.name, txt); buzz([60, 60, 60]);
+    }
+    if (t.nudge && num(t.nudge.at) > num(S.heard[m.code]) && (t.nudge.ids || []).includes(S.key) && m.role === 'player') {
+      S.heard[m.code] = num(t.nudge.at);
+      const r = S.ring[t.nudge.occ]; if (r && r.st === 'snz') { r.until = now; publishMe(); }
+      save(); notify(t.name, coachName(t) + ' is ringing you again.');
+    }
+  }
+  // ring sound + buzz while ringing
+  const r = ringingNow();
+  if (r) { if (ringTick++ % 2 === 0) { play(r.it.sound); buzz([400, 200, 400]); } } else ringTick = 0;
+  // coach / parent: open the live view once when their alarm starts
+  const l = liveNow();
+  if (l && !ui.liveSeen.has(l.occ) && ui.screen === 'home' && !ui.sheet) { ui.liveSeen.add(l.occ); ui.liveOcc = l.occ; ui.hist = []; ui.screen = 'live'; dirty = true; }
+  if (ui.toast && now - ui.toastT > 3200) { ui.toast = ''; dirty = true; }
+  render(dirty || !!r || ui.screen === 'live' ? false : false);
+}, 1000);
+setInterval(() => { dirty = true; }, 5000);
+window.__cc = { S, R, ui, render: () => render(true) };
+render(true);
+})();
+</script>
+</body>
+</html>
