@@ -579,11 +579,11 @@ function vConfirm() {
 }
 function vSetup() {
   const f = ui.form; if (f.c1 == null) Object.assign(f, { c1: 0, c2: 0, sport: 'Baseball', level: 'Varsity', tname: '' });
-  const ready = clean(f.tname, 30);
+  const ready = clean(f.tname, 30), ed = ui.editing;
   return `<div class="scr" style="${neutral}"><div class="field">
-    ${topbar(ui.adding ? 'NEW TEAM' : 'STEP 3 OF 3')}${gap(28)}
-    <h1 class="h1">Set up your team</h1>
-    <p class="lede">Your colors show up on every screen your players see.</p>${ui.adding ? '' : progress(3)}
+    ${ed ? topbar('EDIT TEAM', 'Cancel', 'cancelEdit') : topbar(ui.adding ? 'NEW TEAM' : 'STEP 3 OF 3')}${gap(28)}
+    <h1 class="h1">${ed ? 'Edit your team' : 'Set up your team'}</h1>
+    <p class="lede">${ed ? 'Changes show up for everyone on the team right away.' : 'Your colors show up on every screen your players see.'}</p>${ui.adding || ed ? '' : progress(3)}
   </div><form class="body" style="padding-top:8px" data-submit="createTeam">
     <label class="row"><span class="lbl">TEAM NAME</span><input data-in="tname" value="${esc(f.tname)}" placeholder="Westside Baseball" maxlength="30" autocapitalize="words" enterkeyhint="done"></label>
     <button type="button" class="row" data-act="sheet" data-v="sport"><span class="lbl">SPORT</span><span class="val chev">${esc(f.sport)}</span></button>
@@ -596,7 +596,7 @@ function vSetup() {
       <span style="${themeVars({ c1: f.c1, c2: f.c2 })};display:inline-block;padding:7px 14px;border-radius:16px;background:var(--c2);color:var(--on2);font-weight:700;font-size:13px">Preview</span>
     </div>
     <div class="spacer"></div>
-    <button class="btn lime" type="submit" ${ready ? '' : 'disabled'} data-need="tname">Create team</button>
+    <button class="btn lime" type="submit" ${ready ? '' : 'disabled'} data-need="tname">${ed ? 'Save changes' : 'Create team'}</button>
   </form></div>`;
 }
 function vLogin() {
@@ -858,6 +858,7 @@ function vSheet() {
     const t = activeTeam(), role = t && myRole(t.code);
     const canNotify = 'Notification' in window && Notification.permission === 'default';
     inner = `<div style="display:flex;align-items:center;gap:14px;margin-bottom:8px"><span class="me" style="width:56px;height:56px;border-radius:28px;font-size:22px;background:#333;color:#fff">${esc((S.first || '?')[0].toUpperCase())}</span><div><h3 style="margin:0">${esc(clean(S.first + ' ' + S.last, 42))}</h3><p class="link" style="text-align:left;margin:2px 0 0">${t ? (role === 'coach' ? 'Coach' : role === 'parent' ? 'Following' : 'Player') + ' · ' + esc(t.name) : 'Not on a team'}</p></div></div>
+      ${t && role === 'coach' && S.own[t.code] ? `<button class="row" data-act="editTeam"><span class="lbl">TEAM DETAILS</span><span class="val chev">Edit</span></button>` : ''}
       ${t ? `<button class="row" data-act="roster"><span class="lbl">ROSTER</span><span class="val chev">${playersOf(t.code).length} players</span></button>
       <button class="row" data-act="share"><span class="lbl">TEAM CODE</span><span class="val chev" style="letter-spacing:2px">${esc(t.code)}</span></button>` : ''}
       ${canNotify ? `<button class="row" data-act="notif"><span class="lbl">ALERTS</span><span class="val chev">Turn on</span></button>` : ''}
@@ -948,6 +949,9 @@ async function act(a, v, el) {
     case 'c2': ui.form.c2 = +v; return render(true);
     case 'createTeam': {
       const f = ui.form, name = clean(f.tname, 30); if (!name) return;
+      if (ui.editing) { const t = S.own[ui.editing];
+        if (t) { Object.assign(t, { name, sport: f.sport, level: f.level, c1: f.c1, c2: f.c2, logo: f.logo || '' }); publishTeam(t.code); }
+        ui.editing = null; ui.form = {}; back(); return toast('Team updated'); }
       const code = makeCode(name);
       S.own[code] = { code, name, sport: f.sport, level: f.level, c1: f.c1, c2: f.c2, logo: f.logo || '', coachKey: S.key, coachFirst: S.first, coachLast: S.last, items: [], ts: Date.now() };
       S.teams.push({ code, role: 'coach', at: Date.now() }); watch(code); publishTeam(code);
@@ -1017,7 +1021,10 @@ async function act(a, v, el) {
     }
     case 'switchTeam': S.active = v; ui.day = null; ui.sheet = null; save(); return render(true);
     case 'joinAnother': ui.sheet = null; ui.adding = S.onboarded; ui.code = ''; ui.codeErr = ''; return go('code');
-    case 'createAnother': ui.sheet = null; ui.adding = S.onboarded; ui.form = {}; S.role = S.role === 'coach' ? 'coach' : S.role; return go('setup');
+    case 'editTeam': { const t = S.own[S.active]; if (!t) return;
+      ui.form = { tname: t.name, sport: t.sport, level: t.level, c1: t.c1, c2: t.c2, logo: t.logo || '' }; ui.editing = t.code; return go('setup'); }
+    case 'cancelEdit': ui.editing = null; ui.form = {}; return back();
+    case 'createAnother': ui.sheet = null; ui.editing = null; ui.adding = S.onboarded; ui.form = {}; S.role = S.role === 'coach' ? 'coach' : S.role; return go('setup');
     case 'notif': askNotify(); ui.sheet = null; return render(true);
     case 'leave': ui.sheet = 'confirmLeave'; return render(true);
     case 'leaveYes': {
