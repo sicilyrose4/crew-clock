@@ -853,12 +853,11 @@ function vSheet() {
       ${s === 'sound' ? '<button class="btn sec" data-act="close" style="margin-top:18px">Done</button>' : ''}`;
   } else if (s === 'teams') {
     inner = `<h3>Your teams</h3>${S.teams.map(m => { const t = teamOf(m.code); if (!t) return ''; return `<button class="tm" data-act="switchTeam" data-v="${m.code}" style="${themeVars(t)}">${logoTag(t)}<span class="tx"><b>${esc(t.name)}</b><small>${m.role === 'coach' ? 'Coach' : m.role === 'parent' ? 'Following' : 'Player'} · ${esc(t.code)}</small></span>${m.code === S.active ? '<span class="tick" style="width:10px;height:10px;border-radius:50%;background:var(--c2)"></span>' : ''}</button>`; }).join('')}
-      <div class="btns" style="margin-top:18px"><button class="btn ghost" data-act="joinAnother">Join a team with a code</button>${S.role === 'coach' || S.teams.some(m => m.role === 'coach') ? '<button class="btn ghost" data-act="createAnother">Set up another team</button>' : ''}</div>`;
+      <div class="btns" style="margin-top:18px">${S.own[S.active] && myRole(S.active) === 'coach' ? `<button class="btn sec" data-act="editTeam">Edit ${esc(S.own[S.active].name)}</button>` : ''}<button class="btn ghost" data-act="joinAnother">Join a team with a code</button>${S.role === 'coach' || S.teams.some(m => m.role === 'coach') ? '<button class="btn ghost" data-act="createAnother">Set up another team</button>' : ''}</div>`;
   } else if (s === 'profile') {
     const t = activeTeam(), role = t && myRole(t.code);
     const canNotify = 'Notification' in window && Notification.permission === 'default';
     inner = `<div style="display:flex;align-items:center;gap:14px;margin-bottom:8px"><span class="me" style="width:56px;height:56px;border-radius:28px;font-size:22px;background:#333;color:#fff">${esc((S.first || '?')[0].toUpperCase())}</span><div><h3 style="margin:0">${esc(clean(S.first + ' ' + S.last, 42))}</h3><p class="link" style="text-align:left;margin:2px 0 0">${t ? (role === 'coach' ? 'Coach' : role === 'parent' ? 'Following' : 'Player') + ' · ' + esc(t.name) : 'Not on a team'}</p></div></div>
-      ${t && role === 'coach' && S.own[t.code] ? `<button class="row" data-act="editTeam"><span class="lbl">TEAM DETAILS</span><span class="val chev">Edit</span></button>` : ''}
       ${t ? `<button class="row" data-act="roster"><span class="lbl">ROSTER</span><span class="val chev">${playersOf(t.code).length} players</span></button>
       <button class="row" data-act="share"><span class="lbl">TEAM CODE</span><span class="val chev" style="letter-spacing:2px">${esc(t.code)}</span></button>` : ''}
       ${canNotify ? `<button class="row" data-act="notif"><span class="lbl">ALERTS</span><span class="val chev">Turn on</span></button>` : ''}
@@ -1022,7 +1021,7 @@ async function act(a, v, el) {
     case 'switchTeam': S.active = v; ui.day = null; ui.sheet = null; save(); return render(true);
     case 'joinAnother': ui.sheet = null; ui.adding = S.onboarded; ui.code = ''; ui.codeErr = ''; return go('code');
     case 'editTeam': { const t = S.own[S.active]; if (!t) return;
-      ui.form = { tname: t.name, sport: t.sport, level: t.level, c1: t.c1, c2: t.c2, logo: t.logo || '' }; ui.editing = t.code; return go('setup'); }
+      ui.sheet = null; ui.form = { tname: t.name, sport: t.sport, level: t.level, c1: t.c1, c2: t.c2, logo: t.logo || '' }; ui.editing = t.code; return go('setup'); }
     case 'cancelEdit': ui.editing = null; ui.form = {}; return back();
     case 'createAnother': ui.sheet = null; ui.editing = null; ui.adding = S.onboarded; ui.form = {}; S.role = S.role === 'coach' ? 'coach' : S.role; return go('setup');
     case 'notif': askNotify(); ui.sheet = null; return render(true);
