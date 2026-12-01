@@ -9,7 +9,7 @@
 <title>Crew Clock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fustat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Crew Clock. Layout and type follow the Figma "Crew Clock — App flow" frames (390 wide).
    Every screen is a "team field" on top (team color, grain) and a dark scanline body below. */
@@ -118,9 +118,13 @@ input{font:inherit;color:inherit}
 .led .grp{display:flex;gap:inherit;touch-action:none;cursor:ns-resize;border-radius:8px;outline:none}
 .led .grp:focus-visible{box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 /* Time picker: the selected number lights up in the team's second color, with arrows above and below */
-.tcol{display:flex;flex-direction:column;align-items:center;gap:10px}
-.tarrow{width:44px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--c2);visibility:hidden}
-.tarrow .ico{width:24px;height:24px}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:17px}
+.tarrow{width:44px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--c2);visibility:hidden}
+.tarrow .ico{width:22px;height:22px}
+.tlbl{font-weight:600;font-size:12px;letter-spacing:.96px;color:#8c8c8c}
+.box-in{height:52px;border-radius:12px;background:#252525;border:1.5px solid var(--line);padding:0 16px;font-weight:600;font-size:16px;outline:none;width:100%;caret-color:var(--c2)}
+.box-in::placeholder{color:#8c8c8c;font-weight:400}
+.box-in:focus{border-color:var(--c2)}
 .tarrow .ico.up{transform:rotate(180deg)}
 .tcol.sel .tarrow{visibility:visible}
 .tcol.sel .dg i.on{background:var(--c2)}
@@ -614,22 +618,20 @@ function vAlarm() {
   const t = activeTeam(), dr = ui.draft; if (!t || !dr) return vHome();
   const isAlarm = dr.kind === 'alarm', editing = !!dr.id, repeat = dr.days.some(Boolean);
   const d = new Date(dr.date + 'T12:00');
-  return `<div class="scr" style="${themeVars(t)}"><div class="field">
+  return `<div class="scr" style="${themeVars(t)}"><div class="field" style="gap:0;padding-bottom:46px">
     ${topbar(editing ? (isAlarm ? 'EDIT ALARM' : 'EDIT EVENT') : (isAlarm ? 'NEW TEAM ALARM' : 'NEW EVENT'), 'Cancel', 'cancelDraft')}
-    ${gap(14)}
+    ${gap(26)}
     <div style="display:flex;align-items:center;gap:14px">
       ${timeGroups(dr)}
       <div class="ampm"><button data-act="ap" data-v="AM" class="${dr.hh < 12 ? 'on' : ''}">AM</button><button data-act="ap" data-v="PM" class="${dr.hh >= 12 ? 'on' : ''}">PM</button></div>
     </div>
-    <p class="lede" style="font-size:13px;color:var(--t2)">Drag a number up or down to change it</p>
-  </div><form class="body" style="padding-top:10px" data-submit="saveDraft">
-    <label class="row"><span class="lbl">TITLE</span><input data-in="title" value="${esc(dr.title)}" placeholder="${isAlarm ? 'Morning lift' : 'Practice'}" maxlength="28" autocapitalize="sentences"></label>
+  </div><form class="body" style="padding-top:36px" data-submit="saveDraft">
+    <label class="fld" style="gap:12px;margin-bottom:38px"><span class="tlbl">TITLE</span><input class="box-in" data-in="title" value="${esc(dr.title)}" placeholder="Type here..." maxlength="28" autocapitalize="sentences"></label>
     <div class="row col"><span class="lbl">REPEAT</span><div class="days">${D1.map((x, i) => `<button type="button" class="day ${dr.days[i] ? 'on' : ''}" data-act="dayTog" data-v="${i}" aria-pressed="${!!dr.days[i]}" aria-label="${DAYN[i]}">${x}</button>`).join('')}</div></div>
     ${repeat ? '' : `<label class="row"><span class="lbl">DATE</span><span class="val"><input type="date" data-in="date" value="${esc(dr.date)}" min="${dkey(new Date())}" style="color-scheme:dark;text-align:right;max-width:170px"></span></label>`}
     <label class="row"><span class="lbl">${isAlarm ? 'WHERE' : 'NOTE'}</span><input data-in="where" value="${esc(dr.where)}" placeholder="${isAlarm ? 'Weight room' : 'Bus leaves 3:15'}" maxlength="32"></label>
     ${isAlarm ? `<button type="button" class="row" data-act="sheet" data-v="sound"><span class="lbl">SOUND</span><span class="val chev">${esc(dr.sound)}</span></button>
     <button type="button" class="row" data-act="snoozeTog" aria-pressed="${dr.snooze}"><span class="lbl">LET PLAYERS SNOOZE</span><span class="tog ${dr.snooze ? 'on' : ''}"></span></button>` : ''}
-    ${!repeat ? `<p class="link" style="text-align:left;font-size:13px;margin:14px 0 0">${isAlarm ? 'Rings once' : 'Happens once'} on ${esc(longDate(d))}. Pick days to repeat it every week.</p>` : ''}
     <div class="spacer"></div>
     <div class="btns">
       <button class="btn sec" type="submit">${editing ? 'Save changes' : isAlarm ? 'Send to team' : 'Add to schedule'}</button>
