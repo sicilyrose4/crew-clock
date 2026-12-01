@@ -163,8 +163,8 @@ input{font:inherit;color:inherit}
 .remind{background:#fff;color:var(--base);font-weight:700;font-size:14px;padding:8px 16px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .remind[disabled]{opacity:.6}
 .seam{display:flex;justify-content:center;height:0;position:relative;z-index:2}
-.fab{display:flex;align-items:center;gap:8px;background:var(--c2);color:var(--on2);border:3px solid var(--bg);border-radius:28px;padding:14px 24px 14px 22px;font-weight:700;font-size:15px;box-shadow:0 6px 16px rgba(0,0,0,.35);transform:translateY(-36px);white-space:nowrap}
-.fab b{font-size:20px;font-weight:700;line-height:1}
+.fab{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;margin-top:6px;background:var(--c2);color:var(--on2);border-radius:14px;font-weight:700;font-size:16px;white-space:nowrap}
+.fab svg{flex:none}
 .home-body{padding-top:28px}
 .home-body.fabbed{padding-top:46px}
 .sec{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
@@ -709,7 +709,7 @@ function vHome() {
       </div>`;
   } else {
     fieldMid = `<p class="kicker">No alarms yet</p>${led('-:--', 'dim')}
-      <p class="when">${coach ? 'Send your team its first alarm.' : `${esc(coachName(t))} hasn’t set an alarm yet.`}</p><div style="height:${coach ? 30 : 8}px"></div>`;
+      <p class="when">${coach ? 'Send your team its first alarm.' : `${esc(coachName(t))} hasn’t set an alarm yet.`}</p><div style="height:8px"></div>`;
   }
   const today = dayStart(new Date());
   if (!ui.day) ui.day = dkey(today);
@@ -720,13 +720,13 @@ function vHome() {
     return `<button class="tab ${k === ui.day ? 'on' : ''} ${d < today ? 'past' : ''}" data-act="day" data-v="${k}" aria-pressed="${k === ui.day}"><small>${D3[i]}</small><b>${d.getDate()}</b><span class="slot">${has ? '<i class="ico i-clock"></i>' : ''}</span></button>`; }).join('');
   const rows = dayItems.map(it => { const n = seenCount(code, it.id);
     return `<button class="item" data-act="item" data-v="${it.id}" ${coach ? '' : 'tabindex="-1" style="cursor:default"'}><span class="t">${hm(it.hh, it.mm)}</span><span class="tx"><b>${esc(it.title)}</b><small>${esc([ap(it.hh), it.where].filter(Boolean).join(' · '))}${it.kind === 'event' ? '' : ''}</small></span>${it.kind === 'alarm' ? `<span class="n">${n}/${ps.length}</span>` : '<span class="n" style="color:var(--muted)">Event</span>'}</button>`; }).join('');
-  return `<div class="scr" style="${themeVars(t)}"><div class="field full" style="gap:11px;padding-bottom:${coach ? 34 : 28}px">
+  return `<div class="scr" style="${themeVars(t)}"><div class="field full" style="gap:11px;padding-bottom:28px">
     <div class="hdr"><button class="teambtn" data-act="sheet" data-v="teams" aria-label="Switch team">${logoTag(t)}<span>${esc(t.name)}</span><i class="ico i-chev"></i></button>
       <button class="me" data-act="sheet" data-v="profile" aria-label="Profile">${esc((S.first || '?')[0].toUpperCase())}</button></div>
     ${fieldMid}
+    ${coach ? `<button class="fab" data-act="newAlarm"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New team alarm</button>` : ''}
   </div>
-  ${coach ? `<div class="seam"><button class="fab" data-act="newAlarm"><b>+</b>New team alarm</button></div>` : ''}
-  <div class="body home-body ${coach ? 'fabbed' : ''}">
+  <div class="body home-body">
     <div class="sec"><b>This week</b><button data-act="schedule">Full schedule ›</button></div>
     <div class="tabs">${tabs}</div>
     <div class="sec"><b>${esc(longDate(sel))}</b></div>
