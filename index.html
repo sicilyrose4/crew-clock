@@ -94,7 +94,10 @@ input{font:inherit;color:inherit}
 .code-in{position:absolute;inset:0;opacity:0;font-size:16px;text-transform:uppercase;letter-spacing:40px;caret-color:transparent}
 
 /* Swatches + day chips */
-.swatches{display:flex;justify-content:space-between}
+.swatches{display:grid;grid-template-columns:repeat(7,1fr);row-gap:10px;justify-items:center}
+.sw.plus{position:relative;cursor:pointer}
+.sw.plus i{display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px #3a3a3a}
+.sw.plus input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .sw{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid transparent}
 .sw i{width:36px;height:36px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .sw.on{border-color:var(--lime)}
@@ -239,9 +242,21 @@ const JOIN = (Q.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice
 
 // Team color: [name, base (top of field), light (bottom of field)]. Tints are mixed from these.
 const PRIMARY = [['Red', '#7a2b2b', '#cb3f3f'], ['Blue', '#1f3a6e', '#3d6cc9'], ['Green', '#1e5a3c', '#2f9a62'],
-  ['Purple', '#54296e', '#8e4cbf'], ['Orange', '#8f4a12', '#d9822b'], ['Black', '#262626', '#4d4d4d']];
+  ['Purple', '#54296e', '#8e4cbf'], ['Orange', '#8f4a12', '#d9822b'], ['Black', '#262626', '#4d4d4d'],
+  ['Maroon', '#4f1a26', '#8a2c42'], ['Gold', '#6e5410', '#c79a24'], ['Forest', '#16402b', '#25704a'], ['Teal', '#0f4e52', '#1f8f94'],
+  ['Navy', '#141f40', '#2a3d78'], ['Pink', '#7a2350', '#cc4a8a'], ['Gray', '#3a3d42', '#71767e']];
 // Second color: accents (buttons, picked days, team code, your light). All light, so dark text sits on them.
-const SECOND = [['Gold', '#e6d199'], ['White', '#f4f1ea'], ['Silver', '#c9ced6'], ['Lime', '#d5f8a0'], ['Sky', '#a9d4ff'], ['Pink', '#f7b9cc'], ['Peach', '#f6be86']];
+const SECOND = [['Gold', '#e6d199'], ['White', '#f4f1ea'], ['Silver', '#c9ced6'], ['Lime', '#d5f8a0'], ['Sky', '#a9d4ff'], ['Pink', '#f7b9cc'], ['Peach', '#f6be86'],
+  ['Yellow', '#f6e27f'], ['Mint', '#bfeccf'], ['Aqua', '#9fe3de'], ['Lavender', '#d3c6f7'], ['Coral', '#f5a493'], ['Cream', '#efe3c2']];
+// A team can also pick its own color with the + swatch: then c1 / c2 hold a hex string instead of an index.
+const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const lum = c => { const [r, g, b] = hex(c).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+function swatchRow(key, list, cur, small) {
+  const custom = isHex(cur) ? cur : '', dot = key === 'c1' ? p => mix(p[1], p[2], .2) : p => p[1];
+  const plusFill = custom || '#2a2a2a', plusInk = custom && lum(custom) > .45 ? '#1c1c1c' : '#ffffff';
+  return `<div class="swatches${small ? ' small' : ''}" role="radiogroup">${list.map((p, i) => `<button type="button" class="sw ${cur === i ? 'on' : ''}" data-act="${key}" data-v="${i}" aria-label="${p[0]}" role="radio" aria-checked="${cur === i}"><i style="background:${dot(p)}${key === 'c1' && i === 5 ? ';box-shadow:inset 0 0 0 1px #444' : ''}"></i></button>`).join('')}
+    <label class="sw plus ${custom ? 'on' : ''}" aria-label="Pick your own color"><i style="background:${plusFill};color:${plusInk}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i><input type="color" data-color="${key}" value="${custom || (key === 'c1' ? '#cb3f3f' : '#e6d199')}"></label></div>`;
+}
 const SPORTS = ['Baseball', 'Basketball', 'Crew', 'Football', 'Hockey', 'Lacrosse', 'Soccer', 'Softball', 'Swim & dive', 'Tennis', 'Track & field', 'Volleyball', 'Wrestling', 'Other'];
 const LEVELS = ['Varsity', 'JV', 'Freshman', 'Middle school', 'Club', 'College', 'Youth', 'Adult rec'];
 const SOUNDS = ['Stadium horn', 'Whistle', 'Buzzer', 'Chime'];
@@ -275,9 +290,10 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 function themeVars(team) {
   if (!team) return '';
-  const p = PRIMARY[team.c1] || PRIMARY[0], s = (SECOND[team.c2] || SECOND[0])[1];
-  const base = p[1], light = p[2];
-  return `--base:${base};--light:${light};--t1:${mix(light, '#ffffff', .78)};--t2:${mix(light, '#ffffff', .65)};--dark:${mix(base, '#000000', .23)};--acc:${mix(light, '#ffffff', .22)};--c2:${s};--on2:${mix(s, '#000000', .85)};--avb:${base}`;
+  const p = isHex(team.c1) ? ['Custom', mix(team.c1, '#000000', .4), team.c1] : (PRIMARY[team.c1] || PRIMARY[0]);
+  const s = isHex(team.c2) ? team.c2 : (SECOND[team.c2] || SECOND[0])[1];
+  const base = p[1], light = p[2], on2 = lum(s) > .4 ? mix(s, '#000000', .85) : '#ffffff';
+  return `--base:${base};--light:${light};--t1:${mix(light, '#ffffff', .78)};--t2:${mix(light, '#ffffff', .65)};--dark:${mix(base, '#000000', .23)};--acc:${mix(light, '#ffffff', .22)};--c2:${s};--on2:${on2};--avb:${base}`;
 }
 const neutral = '--base:#2a2824;--light:#45413a;--t1:#d8d3c8;--t2:#a9a395';
 
@@ -572,8 +588,8 @@ function vSetup() {
     <label class="row"><span class="lbl">TEAM NAME</span><input data-in="tname" value="${esc(f.tname)}" placeholder="Westside Baseball" maxlength="30" autocapitalize="words" enterkeyhint="done"></label>
     <button type="button" class="row" data-act="sheet" data-v="sport"><span class="lbl">SPORT</span><span class="val chev">${esc(f.sport)}</span></button>
     <button type="button" class="row" data-act="sheet" data-v="level"><span class="lbl">LEVEL</span><span class="val chev">${esc(f.level)}</span></button>
-    <div class="row col"><span class="lbl">TEAM COLOR</span><div class="swatches" role="radiogroup">${PRIMARY.map((p, i) => `<button type="button" class="sw ${f.c1 === i ? 'on' : ''}" data-act="c1" data-v="${i}" aria-label="${p[0]}" role="radio" aria-checked="${f.c1 === i}"><i style="background:${mix(p[1], p[2], .2)}${i === 5 ? ';box-shadow:inset 0 0 0 1px #444' : ''}"></i></button>`).join('')}</div></div>
-    <div class="row col"><span class="lbl">SECOND COLOR</span><div class="swatches small" role="radiogroup">${SECOND.map((s, i) => `<button type="button" class="sw ${f.c2 === i ? 'on' : ''}" data-act="c2" data-v="${i}" aria-label="${s[0]}" role="radio" aria-checked="${f.c2 === i}"><i style="background:${s[1]}"></i></button>`).join('')}</div></div>
+    <div class="row col"><span class="lbl">TEAM COLOR</span>${swatchRow('c1', PRIMARY, f.c1)}</div>
+    <div class="row col"><span class="lbl">SECOND COLOR</span>${swatchRow('c2', SECOND, f.c2, true)}</div>
     <label class="row" style="cursor:pointer"><span class="lbl">LOGO</span><span class="val">${f.logo ? `<img src="${f.logo}" alt="" style="width:28px;height:28px;object-fit:contain">` : ''}<span class="chev">${f.logo ? 'Change' : 'Upload'}</span></span><input type="file" accept="image/*" data-file="logo" class="sr"></label>
     <div style="display:flex;align-items:center;gap:12px;padding:18px 0 0">
       <span class="logo txt" style="${themeVars({ c1: f.c1, c2: f.c2 })};width:40px;height:40px;border-radius:10px;font-size:20px;background:linear-gradient(180deg,var(--base),var(--light));color:#fff">${f.logo ? `<img src="${f.logo}" alt="" style="width:30px;height:30px;object-fit:contain">` : esc((clean(f.tname, 30) || 'T')[0].toUpperCase())}</span>
@@ -1043,7 +1059,12 @@ $app.addEventListener('click', e => {
 });
 $app.addEventListener('submit', e => { e.preventDefault(); const f = e.target.closest('[data-submit]'); if (f) act(f.dataset.submit); });
 $app.addEventListener('input', e => {
-  const el = e.target, k = el.dataset.in; if (!k) return;
+  const el = e.target;
+  if (el.dataset.color && isHex(el.value)) { // live preview while the picker is open; re-render on change
+    ui.form[el.dataset.color] = el.value.toLowerCase();
+    const i = el.previousElementSibling; if (i) { i.style.background = el.value; i.style.color = lum(el.value) > .45 ? '#1c1c1c' : '#ffffff'; }
+    return; }
+  const k = el.dataset.in; if (!k) return;
   if (k === 'code') { ui.code = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); el.value = ui.code; ui.codeErr = '';
     const cells = $app.querySelectorAll('.cells .cell'); cells.forEach((c, i) => { c.textContent = ui.code[i] || ''; c.classList.toggle('cur', i === Math.min(ui.code.length, 5)); });
     const btn = $app.querySelector('button[type=submit]'); if (btn) btn.disabled = ui.code.length !== 6 || (ui.screen === 'login' && !clean(ui.form.first, 20));
@@ -1057,7 +1078,9 @@ $app.addEventListener('input', e => {
 $app.addEventListener('focusin', e => { if (e.target.id === 'codeIn') { const cells = $app.querySelectorAll('.cells .cell'); cells.forEach((c, i) => c.classList.toggle('cur', i === Math.min(ui.code.length, 5))); } });
 $app.addEventListener('focusout', e => { if (e.target.id === 'codeIn') $app.querySelectorAll('.cells .cell').forEach(c => c.classList.remove('cur')); setTimeout(() => render(), 0); });
 $app.addEventListener('change', e => {
-  const el = e.target; if (el.dataset.file !== 'logo' || !el.files || !el.files[0]) return;
+  const el = e.target;
+  if (el.dataset.color && isHex(el.value)) { ui.form[el.dataset.color] = el.value.toLowerCase(); el.blur(); return render(true); }
+  if (el.dataset.file !== 'logo' || !el.files || !el.files[0]) return;
   const img = new Image(), url = URL.createObjectURL(el.files[0]);
   img.onload = () => { const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
     const s = Math.min(n / img.width, n / img.height), w = img.width * s, h = img.height * s; x.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
